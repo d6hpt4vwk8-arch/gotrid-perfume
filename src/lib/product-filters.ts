@@ -17,6 +17,7 @@ export interface CategoryFilterParams {
   occasion?: string | string[];
   kind?: string | string[];
   ingredient?: string | string[];
+  tag?: string | string[];
   vegan?: string;
   cf?: string;
   skinType?: string | string[];
@@ -36,6 +37,7 @@ export interface ParsedFilters {
   occasionSlugs: string[];
   kindSlugs: string[];
   ingredientSlugs: string[];
+  tagSlugs: string[];
   veganOnly: boolean;
   crueltyFreeOnly: boolean;
   skinTypeSlugs: string[];
@@ -69,6 +71,7 @@ export function parseFilterParams(params: CategoryFilterParams): ParsedFilters {
     occasionSlugs: toArray(params.occasion),
     kindSlugs: toArray(params.kind),
     ingredientSlugs: toArray(params.ingredient),
+    tagSlugs: toArray(params.tag),
     veganOnly: params.vegan === "1",
     crueltyFreeOnly: params.cf === "1",
     skinTypeSlugs: toArray(params.skinType),
@@ -153,6 +156,16 @@ export function buildProductWhere(
 
   if (filters.ingredientSlugs.length > 0) {
     and.push({ keyIngredients: { hasSome: filters.ingredientSlugs } });
+  }
+
+  // facetTags ("group:value"): OR within one group, AND between groups.
+  if (filters.tagSlugs.length > 0) {
+    const byGroup = new Map<string, string[]>();
+    for (const t of filters.tagSlugs) {
+      const group = t.split(":")[0];
+      byGroup.set(group, [...(byGroup.get(group) ?? []), t]);
+    }
+    for (const tags of byGroup.values()) and.push({ facetTags: { hasSome: tags } });
   }
 
   if (filters.veganOnly) and.push({ isVegan: true });

@@ -672,5 +672,12 @@
  "Vaše objednávka {number}: omlouváme se za zdržení": "Vaša objednávka {number}: ospravedlňujeme sa za zdržanie",
  "Pokud máte jakýkoli dotaz, napište nám na {email}, rádi pomůžeme.": "Ak máte akúkoľvek otázku, napíšte nám na {email}, radi pomôžeme.",
  "Pro doručení přes GLS prosím zadejte české (+420) nebo slovenské (+421) telefonní číslo, nebo zvolte Zásilkovnu.": "Pre doručenie cez GLS prosím zadajte české (+420) alebo slovenské (+421) telefónne číslo, alebo zvoľte Zásilkovňu.",
- "Zpráva pro příjemce": "Správa pre príjemcu"
+ "Zpráva pro příjemce": "Správa pre príjemcu",
+ "Velikost svíčky": "Veľkosť sviečky",
+ "Knot": "Knôt",
+ "Dřevěný knot": "Drevený knôt",
+ "Mini (do 100 g)": "Mini (do 100 g)",
+ "Malá (100–250 g)": "Malá (100–250 g)",
+ "Střední (250–450 g)": "Stredná (250–450 g)",
+ "Velká (nad 450 g)": "Veľká (nad 450 g)"
 }

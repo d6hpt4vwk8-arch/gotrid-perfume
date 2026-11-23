@@ -97,6 +97,7 @@ export function CategoryFilters({
   const selectedConcerns = searchParams.getAll("concern");
   const selectedKinds = searchParams.getAll("kind");
   const selectedIngredients = searchParams.getAll("ingredient");
+  const selectedTags = searchParams.getAll("tag");
 
   function updateParams(mutate: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());
@@ -255,6 +256,11 @@ export function CategoryFilters({
     selectedIngredients.forEach((v) =>
       chips.push({ key: "ingredient", value: v, label: tr(cosmetics.ingredients.find((i) => i.slug === v)?.name ?? v) }),
     );
+    selectedTags.forEach((v) => {
+      const [groupKey, value] = v.split(":");
+      const option = cosmetics.tagGroups.find((g) => g.key === groupKey)?.options.find((o) => o.slug === value);
+      chips.push({ key: "tag", value: v, label: tr(option?.name ?? v) });
+    });
     if (searchParams.get("vegan") === "1") chips.push({ key: "vegan", value: "1", label: "Vegan" });
     if (searchParams.get("cf") === "1") chips.push({ key: "cf", value: "1", label: "Cruelty-free" });
     if (searchParams.get("sale") === "1") chips.push({ key: "sale", value: "1", label: tr("Ve slevě") });
@@ -269,6 +275,7 @@ export function CategoryFilters({
     selectedConcerns,
     selectedKinds,
     selectedIngredients,
+    selectedTags,
     searchParams,
     brands,
     scentFamilies,
@@ -669,6 +676,27 @@ export function CategoryFilters({
           </ul>
         </FilterSection>
       )}
+
+      {cosmetics.tagGroups.map((group) => (
+        <FilterSection key={group.key} title={tr(group.title)}>
+          <ul className="flex flex-col gap-3 sm:gap-2.5">
+            {group.options.map((option) => (
+              <li key={option.tag}>
+                <label className="flex items-center gap-2.5 text-base text-ink sm:text-[15px]">
+                  <input
+                    type="checkbox"
+                    checked={selectedTags.includes(option.tag)}
+                    onChange={() => toggleMulti("tag", selectedTags, option.tag)}
+                    className="filter-check"
+                  />
+                  {tr(option.name)}
+                  <span className="text-sm text-accent-2 sm:text-[13px]">({option.count})</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </FilterSection>
+      ))}
 
       {(cosmetics.vegan > 0 || cosmetics.crueltyFree > 0) && (
         <FilterSection title={tr("Vlastnosti")}>

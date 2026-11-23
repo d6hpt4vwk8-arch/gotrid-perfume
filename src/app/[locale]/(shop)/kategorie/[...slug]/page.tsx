@@ -183,6 +183,7 @@ export default async function CategoryPage({
   filters.occasionSlugs.forEach((o) => paginationQuery.append("occasion", o));
   filters.kindSlugs.forEach((k) => paginationQuery.append("kind", k));
   filters.ingredientSlugs.forEach((i) => paginationQuery.append("ingredient", i));
+  filters.tagSlugs.forEach((t) => paginationQuery.append("tag", t));
   if (filters.veganOnly) paginationQuery.set("vegan", "1");
   if (filters.crueltyFreeOnly) paginationQuery.set("cf", "1");
   filters.skinTypeSlugs.forEach((s) => paginationQuery.append("skinType", s));

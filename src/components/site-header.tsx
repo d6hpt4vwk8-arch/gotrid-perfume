@@ -70,7 +70,7 @@ export async function SiteHeader() {
 
         <MobileCategoryMenu categories={categories} />
 
-        <nav className="order-4 hidden w-full flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-3 text-sm sm:flex">
+        <nav className="order-4 hidden w-full flex-wrap justify-center gap-x-6 gap-y-2 border-t border-white/10 pt-3 text-sm sm:flex">
           {categories
             .filter((c) => !c.hidden)
             .map((category) => (

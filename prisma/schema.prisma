@@ -172,6 +172,11 @@ model Product {
   productType    String?
   keyIngredients String[] @default([])
 
+  // Generic "group:value" facet tags for categories whose filters have no dedicated column — today the candle
+  // filters ("size:mini|small|medium|large" from the weight in the name, "wick:wood"), see ops/candles/classify.ts
+  // and src/lib/facet-tags.ts. Filtered by ?tag=…, AND across groups, OR within a group.
+  facetTags String[] @default([])
+
   // Set by the SP Venture sync (spventure-stock.ts) when a code's stock had
   // to be confirmed via the supplier's public site search rather than found
   // in their own product/avail feed — in practice this means the item isn't

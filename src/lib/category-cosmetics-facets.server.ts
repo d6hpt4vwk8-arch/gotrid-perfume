@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { INGREDIENT_LABELS, PRODUCT_TYPE_LABELS } from "@/lib/cosmetics-taxonomy";
+import { FACET_TAG_GROUPS, tagKey } from "@/lib/facet-tags";
 
 export interface TagFacet {
   slug: string;
@@ -18,6 +19,30 @@ export interface CosmeticsFacets {
   /** Counts for the Vegan / Cruelty-free quick toggles (0 hides the toggle). */
   vegan: number;
   crueltyFree: number;
+  /** Filter groups built from Product.facetTags (candle size / wick …) that have at least one product in scope. */
+  tagGroups: { key: string; title: string; options: (TagFacet & { tag: string })[] }[];
+}
+
+async function getTagGroups(baseWhere: Prisma.ProductWhereInput): Promise<CosmeticsFacets["tagGroups"]> {
+  // One cheap probe so the many categories without any tagged product don't pay for the per-option counts.
+  const any = await prisma.product.findFirst({
+    where: { visible: true, facetTags: { isEmpty: false }, AND: [baseWhere] },
+    select: { id: true },
+  });
+  if (!any) return [];
+  const groups: CosmeticsFacets["tagGroups"] = [];
+  for (const group of FACET_TAG_GROUPS) {
+    const options: (TagFacet & { tag: string })[] = [];
+    for (const option of group.options) {
+      const tag = tagKey(group.key, option.value);
+      const count = await prisma.product.count({
+        where: { visible: true, AND: [baseWhere, { facetTags: { has: tag } }] },
+      });
+      if (count > 0) options.push({ slug: option.value, name: option.name, count, tag });
+    }
+    if (options.length > 0) groups.push({ key: group.key, title: group.title, options });
+  }
+  return groups;
 }
 
 /**
@@ -85,7 +110,10 @@ export async function getCosmeticsFacets(
     prisma.product.count({ where: { visible: true, isCrueltyFree: true, AND: [baseWhere] } }),
   ]);
 
+  const tagGroups = await getTagGroups(baseWhere);
+
   return {
+    tagGroups,
     skinTypes: skinTypes.filter((f) => f.count > 0),
     concerns: concerns.filter((f) => f.count > 0),
     productTypes,

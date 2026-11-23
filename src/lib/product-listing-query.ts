@@ -13,6 +13,7 @@ export function filtersToQuery(filters: ParsedFilters, base?: URLSearchParams): 
   filters.occasionSlugs.forEach((o) => q.append("occasion", o));
   filters.kindSlugs.forEach((k) => q.append("kind", k));
   filters.ingredientSlugs.forEach((i) => q.append("ingredient", i));
+  filters.tagSlugs.forEach((t) => q.append("tag", t));
   if (filters.veganOnly) q.set("vegan", "1");
   if (filters.crueltyFreeOnly) q.set("cf", "1");
   filters.skinTypeSlugs.forEach((s) => q.append("skinType", s));
@@ -38,6 +39,7 @@ export function filterParamsFromSearchParams(sp: URLSearchParams): CategoryFilte
     occasion: sp.getAll("occasion"),
     kind: sp.getAll("kind"),
     ingredient: sp.getAll("ingredient"),
+    tag: sp.getAll("tag"),
     vegan: sp.get("vegan") ?? undefined,
     cf: sp.get("cf") ?? undefined,
     skinType: sp.getAll("skinType"),

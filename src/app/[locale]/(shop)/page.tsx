@@ -173,17 +173,17 @@ export default async function HomePage() {
       <HomeHero />
 
       <section>
-        <h2 className="mb-4 text-lg font-semibold">{tr("Kategorie")}</h2>
+        <h2 className="mb-5 text-center text-lg font-semibold">{tr("Kategorie")}</h2>
         {/* One 3D icon per top-level category (public/categories/<fullSlug>.jpg); a category without
             an icon yet falls back to a plain text tile. */}
-        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-5 xl:grid-cols-9">
+        <div className="flex flex-wrap justify-center gap-x-4 gap-y-5">
           {categories
             .filter((c) => !c.hidden)
             .map((category) => (
               <Link
                 key={category.id}
                 href={`/kategorie/${category.fullSlug}`}
-                className="group flex flex-col items-center gap-2 text-center"
+                className="group flex w-[calc((100%-1rem)/2)] flex-col items-center gap-2 text-center sm:w-[calc((100%-4rem)/5)] xl:w-[calc((100%-8rem)/9)]"
               >
                 {CATEGORY_ICON_SLUGS.has(category.fullSlug) ? (
                   <span className="relative block aspect-square w-full overflow-hidden rounded-[18%] bg-ink transition duration-300 group-hover:-translate-y-0.5 group-hover:shadow-lg">
