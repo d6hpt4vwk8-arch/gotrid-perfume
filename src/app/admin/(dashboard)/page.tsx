@@ -6,6 +6,8 @@ import { getMonthlyGoal } from "@/lib/admin-goals";
 import {
   addDays,
   getDailySeries,
+  getOwnStockShare,
+  getOwnStockSnapshot,
   getRepeatStats,
   pragueDay,
   weekdayIndex,
@@ -86,9 +88,11 @@ export default async function AdminDashboardPage({
   const prevFrom = addDays(curFrom, -days);
   const fetchFrom = [prevFrom, prevMonthStart].sort()[0];
 
-  const [series, repeat, newOrders, pendingReviews, productCount, topSellers, lowStock, unconfirmedToday] = await Promise.all([
+  const [series, repeat, ownShare, ownSnapshot, newOrders, pendingReviews, productCount, topSellers, lowStock, unconfirmedToday] = await Promise.all([
     getDailySeries(fetchFrom, today),
     getRepeatStats(),
+    getOwnStockShare(6),
+    getOwnStockSnapshot(),
     prisma.order.count({ where: { status: "NEW" } }),
     prisma.review.count({ where: { published: false } }),
     prisma.product.count({ where: { visible: true } }),
@@ -224,6 +228,41 @@ export default async function AdminDashboardPage({
           )}
         </Card>
       </div>
+
+      {/* Own stock: how much of what we sell already comes from our shelf */}
+      <Card>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 className="font-semibold text-ink">🏠 Vlastní sklad</h2>
+            <p className="text-xs text-accent-2">
+              Podíl zboží z vlastního skladu na tržbách za zboží (bez dopravy a dárků), po měsících. Cíl: aby rostl.
+            </p>
+          </div>
+          <div className="text-xs text-accent-2">
+            Teď na skladě: <b className="text-ink">{ownSnapshot.units} ks</b> v {ownSnapshot.skus} položkách · nákup s DPH{" "}
+            <b className="text-ink">{formatPrice(ownSnapshot.costValue)}</b> · prodejní hodnota {formatPrice(ownSnapshot.retailValue)}
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          {ownShare.map((r, idx) => {
+            const pct = r.revenue > 0 ? (r.ownRevenue / r.revenue) * 100 : 0;
+            const [yy, mm] = r.month.split("-");
+            return (
+              <div key={r.month} className="flex items-center gap-2 text-sm">
+                <span className="w-16 text-accent-2">{`${Number(mm)}/${yy}`}{idx === ownShare.length - 1 ? "*" : ""}</span>
+                <div className="h-4 flex-1 rounded-sm bg-line/50">
+                  <div className="h-full rounded-sm bg-ok" style={{ width: `${Math.min(100, pct)}%` }} />
+                </div>
+                <span className="w-12 text-right font-semibold tabular-nums">{Math.round(pct)} %</span>
+                <span className="w-56 text-right text-xs text-accent-2 tabular-nums">
+                  {formatPrice(r.ownRevenue)} z {formatPrice(r.revenue)} · {r.ownUnits} z {r.units} ks
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs text-accent-2">* probíhající měsíc. Počítá se z toho, kolik kusů se při objednávce skutečně odečetlo z vlastního skladu.</p>
+      </Card>
 
       {/* Daily chart */}
       <Card>

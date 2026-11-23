@@ -41,6 +41,22 @@ export default async function AdminOrderDetailPage({
       sum + (item.isGift || !item.product ? 0 : purchaseCost(item.product.purchasePrice, item.product.vatRate) * item.qty),
     0,
   );
+  // Own-stock share of the goods on this order (gifts excluded): units and value at the selling price.
+  const ownStockLines = order.items
+    .filter((i) => !i.isGift)
+    .reduce(
+      (acc, i) => {
+        const own = Math.min(i.ownStockTaken, i.qty);
+        const price = Number(i.unitPrice);
+        return {
+          units: acc.units + own,
+          totalUnits: acc.totalUnits + i.qty,
+          revenue: acc.revenue + own * price,
+          totalRevenue: acc.totalRevenue + i.qty * price,
+        };
+      },
+      { units: 0, totalUnits: 0, revenue: 0, totalRevenue: 0 },
+    );
   const shippingCost = getShippingCost(order.shippingMethod, settings, order.shippingCountry, order.paymentMethod);
   const paymentFee = getPaymentFee(order.paymentMethod, Number(order.total), order.shippingCountry, settings);
   const netProfit = Number(order.total) - costOfGoods - shippingCost - paymentFee;
@@ -197,6 +213,12 @@ export default async function AdminOrderDetailPage({
                   {item.isGift && <span className="font-semibold text-ok"> — DÁREK</span>} × {item.qty}
                 </span>
                 {item.ean && <span className="text-xs text-accent-2">EAN: {item.ean}</span>}
+                {!item.isGift && item.ownStockTaken > 0 && (
+                  <span className="mt-0.5 text-xs font-medium text-green-800">
+                    🏠 Z vlastního skladu: {Math.min(item.ownStockTaken, item.qty)} z {item.qty} ks
+                    {item.ownStockTaken < item.qty && ` · ${item.qty - item.ownStockTaken} ks od dodavatele`}
+                  </span>
+                )}
               </span>
             );
             return (
@@ -221,6 +243,12 @@ export default async function AdminOrderDetailPage({
             );
           })}
         </ul>
+        {ownStockLines.units > 0 && (
+          <div className="mt-2 rounded-sm bg-green-50 px-3 py-2 text-xs text-green-900">
+            🏠 Vlastní sklad: {ownStockLines.units} z {ownStockLines.totalUnits} ks · zboží za {formatPrice(ownStockLines.revenue)} z{" "}
+            {formatPrice(ownStockLines.totalRevenue)} ({Math.round((ownStockLines.revenue / (ownStockLines.totalRevenue || 1)) * 100)} % hodnoty zboží)
+          </div>
+        )}
         <div className="mt-3 flex flex-col gap-1 border-t border-line pt-3 text-sm">
           <div className="flex justify-between text-accent-2">
             <span>Doprava</span>

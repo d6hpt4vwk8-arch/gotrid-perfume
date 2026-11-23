@@ -190,3 +190,65 @@ export async function getRepeatStats(matureDays = 30): Promise<RepeatStats> {
       .sort((a, b) => b.last.getTime() - a.last.getTime()),
   };
 }
+
+export interface OwnStockMonth {
+  month: string; // "YYYY-MM"
+  revenue: number; // goods at selling price, gifts excluded
+  ownRevenue: number; // the part that was taken from our own stock
+  units: number;
+  ownUnits: number;
+}
+
+/** Share of goods revenue / units that came from our own stock, per Prague month, for the last `months` months (current one included). */
+export async function getOwnStockShare(months = 6): Promise<OwnStockMonth[]> {
+  const today = pragueDay(new Date());
+  const [y, m] = today.slice(0, 7).split("-").map(Number);
+  const keys: string[] = [];
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1));
+    keys.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
+  }
+  const items = await prisma.orderItem.findMany({
+    where: {
+      isGift: false,
+      order: { ...COUNTED_ORDER_FILTER, createdAt: { gte: startOfPragueDayYmd(`${keys[0]}-01`) } },
+    },
+    select: { qty: true, unitPrice: true, ownStockTaken: true, order: { select: { createdAt: true } } },
+  });
+  const byMonth = new Map<string, OwnStockMonth>(keys.map((k) => [k, { month: k, revenue: 0, ownRevenue: 0, units: 0, ownUnits: 0 }]));
+  for (const i of items) {
+    const row = byMonth.get(pragueDay(i.order.createdAt).slice(0, 7));
+    if (!row) continue;
+    const own = Math.min(i.ownStockTaken, i.qty);
+    const price = Number(i.unitPrice);
+    row.revenue += i.qty * price;
+    row.ownRevenue += own * price;
+    row.units += i.qty;
+    row.ownUnits += own;
+  }
+  return [...byMonth.values()];
+}
+
+export interface OwnStockSnapshot {
+  skus: number;
+  units: number;
+  costValue: number; // purchase price incl. VAT, like the order profit
+  retailValue: number;
+}
+
+/** What is on our own shelf right now. */
+export async function getOwnStockSnapshot(): Promise<OwnStockSnapshot> {
+  const products = await prisma.product.findMany({
+    where: { ownStock: { gt: 0 } },
+    select: { ownStock: true, price: true, purchasePrice: true, vatRate: true },
+  });
+  let units = 0;
+  let costValue = 0;
+  let retailValue = 0;
+  for (const p of products) {
+    units += p.ownStock;
+    costValue += purchaseCost(p.purchasePrice as never, p.vatRate as never) * p.ownStock;
+    retailValue += Number(p.price) * p.ownStock;
+  }
+  return { skus: products.length, units, costValue, retailValue };
+}

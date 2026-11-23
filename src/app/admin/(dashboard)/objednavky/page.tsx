@@ -97,7 +97,7 @@ export default async function AdminOrdersPage({
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { items: { select: { name: true, qty: true, isGift: true }, orderBy: { name: "asc" } } },
+      include: { items: { select: { name: true, qty: true, isGift: true, ownStockTaken: true }, orderBy: { name: "asc" } } },
     }),
     prisma.order.count({ where }),
     getReturnStatsByMethod(),
@@ -287,6 +287,20 @@ export default async function AdminOrdersPage({
                       🎁
                     </span>
                   )}
+                  {(() => {
+                    const bought = o.items.filter((i) => !i.isGift);
+                    const own = bought.reduce((s, i) => s + i.ownStockTaken, 0);
+                    if (own === 0) return null;
+                    const all = bought.every((i) => i.ownStockTaken >= i.qty);
+                    return (
+                      <span
+                        title={`Z vlastního skladu: ${own} ks z ${bought.reduce((s, i) => s + i.qty, 0)} ks${all ? " (celá objednávka)" : ""}`}
+                        className={`ml-1.5 rounded-full px-1.5 py-0.5 text-xs font-medium ${all ? "bg-green-100 text-green-800" : "bg-sky-100 text-sky-800"}`}
+                      >
+                        🏠 {all ? "vše" : "část"}
+                      </span>
+                    );
+                  })()}
                   {o.customerNote && (
                     <span title={o.customerNote} className="ml-1.5">
                       📝

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createParcel, GlsError } from "@/lib/gls";
 import { logAdminActivity } from "@/lib/admin/activity-log";
+import { fitLabelTo100x150 } from "@/lib/label-pdf";
 
 // No dynamic API (cookies/headers/searchParams) is used below, so Next.js
 // would otherwise be free to treat this GET as static and cache its
@@ -90,7 +91,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       );
     }
 
-    return new NextResponse(new Uint8Array(labelPdf), {
+    // Re-drawn onto an exact 100 × 150 mm page (see label-pdf.ts); the original stays stored untouched.
+    return new NextResponse(new Uint8Array(await fitLabelTo100x150(labelPdf)), {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `inline; filename="stitek-gls-${order.number}.pdf"`,
