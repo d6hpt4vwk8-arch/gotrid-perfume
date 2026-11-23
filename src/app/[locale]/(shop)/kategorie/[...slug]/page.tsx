@@ -154,7 +154,14 @@ export default async function CategoryPage({
       getSettings(),
     ]);
 
-  const bannerTiles = category.children.length > 0 ? await getCategoryBannerTiles(category.children) : [];
+  // A category whose only child is itself a branch (Domácnost → Osvěžovače vzduchu → …) shows that branch's children, so
+  // the shopper sees the real sub-categories instead of a single chip. URLs are untouched.
+  const onlyChildBranch =
+    category.children.length === 1
+      ? await prisma.category.findMany({ where: { parentId: category.children[0].id, hidden: false }, orderBy: { sortOrder: "asc" } })
+      : [];
+  const shownChildren = onlyChildBranch.length > 0 ? onlyChildBranch : category.children;
+  const bannerTiles = shownChildren.length > 0 ? await getCategoryBannerTiles(shownChildren) : [];
   const showBanner = bannerTiles.length >= 2;
   const bannerTotal = showBanner
     ? await prisma.product.count({
@@ -266,9 +273,9 @@ export default async function CategoryPage({
         </section>
       )}
 
-      {category.children.length > 0 && !showBanner && (
+      {shownChildren.length > 0 && !showBanner && (
         <div className="flex flex-wrap gap-2">
-          {category.children.map((child) => (
+          {shownChildren.map((child) => (
             <Link
               key={child.id}
               href={`/kategorie/${child.fullSlug}`}

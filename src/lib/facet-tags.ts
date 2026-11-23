@@ -7,6 +7,18 @@ export interface FacetTagGroup {
 
 export const FACET_TAG_GROUPS: FacetTagGroup[] = [
   {
+    key: "type",
+    title: "Typ osvěžovače",
+    options: [
+      { value: "spray", name: "Spreje" },
+      { value: "refill", name: "Náplně a elektrické osvěžovače" },
+      { value: "gel", name: "Gelové a pevné osvěžovače" },
+      { value: "diffuser", name: "Difuzéry a vonné tyčinky" },
+      { value: "wc", name: "Osvěžovače na WC" },
+      { value: "closet", name: "Vůně do skříně a prádla" },
+    ],
+  },
+  {
     key: "size",
     title: "Velikost svíčky",
     options: [
