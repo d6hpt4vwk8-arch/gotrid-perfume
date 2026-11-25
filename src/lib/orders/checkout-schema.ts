@@ -141,6 +141,14 @@ export const checkoutSchema = z
         message: "Na Slovensko lze doručit pouze přes Zásilkovnu nebo GLS.",
       });
     }
+    // Osobní odběr is prepaid only — no cash/COD settlement at the pickup shop.
+    if (data.shippingMethod === "OSOBNI_ODBER" && data.paymentMethod === "CASH_ON_DELIVERY") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["paymentMethod"],
+        message: "Osobní odběr je možný jen s platbou předem (kartou nebo převodem), zvolte prosím jiný způsob platby.",
+      });
+    }
     // GLS's COD agreement is CZK-only, so no dobírka for a GLS parcel to Slovensko.
     if (
       data.shippingCountry === "SK" &&

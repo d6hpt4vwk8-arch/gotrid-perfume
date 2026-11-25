@@ -103,9 +103,11 @@ export function CheckoutForm({
   );
   // GLS to Slovensko has no COD (CZK-only COD agreement) — see gls.ts / checkout-schema.ts.
   const glsToSk = shippingCountry === "SK" && (shippingMethod === "GLS" || shippingMethod === "GLS_MISTO");
+  // Osobní odběr is prepaid only (card / bank transfer): handing over goods and settling cash with a third party at the pickup shop was a hassle — see checkout-schema.ts.
+  const pickupNoCod = shippingMethod === "OSOBNI_ODBER";
   const codAvailable = useMemo(
-    () => canUseCod(itemsTotal, settings) && !glsToSk,
-    [itemsTotal, settings, glsToSk],
+    () => canUseCod(itemsTotal, settings) && !glsToSk && !pickupNoCod,
+    [itemsTotal, settings, glsToSk, pickupNoCod],
   );
   const codSurcharge = useMemo(
     () => getCodSurcharge(paymentMethod, settings),
@@ -689,7 +691,9 @@ export function CheckoutForm({
                 {tr(PAYMENT_LABELS[method])}
                 {method === "CASH_ON_DELIVERY" &&
                   (disabled
-                    ? glsToSk
+                    ? pickupNoCod
+                      ? ` (${tr("není dostupná u osobního odběru")})`
+                      : glsToSk
                       ? ` (${tr("není dostupná u GLS na Slovensko")})`
                       : ` (${tr("nedostupné nad")} ${price(settings.freeShippingThreshold)})`
                     : settings.codSurcharge > 0
