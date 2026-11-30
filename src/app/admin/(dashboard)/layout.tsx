@@ -10,6 +10,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/zakaznici", label: "Zákazníci" },
       { href: "/admin/faktury", label: "Faktury" },
       { href: "/admin/zdroje-objednavek", label: "Zdroje objednávek" },
+      { href: "/admin/posta", label: "Pošta" },
       { href: "/admin/recenze", label: "Recenze" },
     ],
   },
@@ -28,6 +29,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Sklad a dodavatelé",
     items: [
       { href: "/admin/vlastni-sklad", label: "Vlastní sklad" },
+      { href: "/admin/nakup-tamda", label: "Nákup Tamda" },
       { href: "/admin/prijem-skladu", label: "Příjem na sklad" },
       { href: "/admin/hlidac-skladu", label: "Hlídání skladem" },
       { href: "/admin/sledovani-spv", label: "Sledování dodavatelů" },

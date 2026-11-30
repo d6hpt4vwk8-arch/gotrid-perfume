@@ -5,6 +5,7 @@ import { createAddressPacket, createPacket, fetchLabelPdf, PacketaError } from "
 import { getSettings } from "@/lib/settings.server";
 import { logAdminActivity } from "@/lib/admin/activity-log";
 import { packetaTrackingNumber } from "@/lib/tracking";
+import { fitLabelTo100x150 } from "@/lib/label-pdf";
 
 // See the same directive on gls-label/route.ts for why this is needed —
 // without it Next.js can cache this GET (including a failed response) and
@@ -83,7 +84,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       await prisma.order.update({ where: { id }, data: { trackingNumber: packetaTrackingNumber(packetaId) } });
     }
 
-    const pdf = await fetchLabelPdf(packetaId);
+    // "A6 on A4" (the old default) is a small label in the corner of an A4 page: on the 100 × 150 mm thermal roll that
+    // prints as one or two blank labels before the real one. Ask for the A6 label alone and re-draw it onto an exact
+    // 100 × 150 mm page, like the GLS labels (see label-pdf.ts).
+    const pdf = await fitLabelTo100x150(await fetchLabelPdf(packetaId, "A6 on A6"));
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
         "Content-Type": "application/pdf",

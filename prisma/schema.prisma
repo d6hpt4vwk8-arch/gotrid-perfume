@@ -134,6 +134,9 @@ model Product {
 
   visible Boolean @default(true)
 
+  /** Supplier's minimum order quantity per product (Tamda: usually 6 or 12; null = no minimum). Filled by the Tamda sync. */
+  supplierMinQty Int?
+
   // Units physically held at our own location, separate from `stock` above
   // (which is the supplier-fed "available to drop-ship" number, imported
   // from each supplier's own feed and unrelated to what we've actually
@@ -893,6 +896,11 @@ model OrderItem {
   // then (restocked, sold elsewhere), so it can't be recomputed later.
   ownStockTaken Int @default(0)
 
+  // Set when this line was put on a purchase order to the supplier (admin "Nákup Tamda"), so it is not bought twice.
+  // purchaseBatch groups the lines marked together and allows undoing a mis-click.
+  purchasedAt   DateTime?
+  purchaseBatch String?
+
   @@index([orderId])
   @@index([productId])
 }
@@ -1176,4 +1184,36 @@ model RecommendationEvent {
 
   @@index([block, event, createdAt])
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// InboundMail — customer mail read from the info@ mailbox by the mail agent (src/lib/mail). One row per incoming
+// message: what it is about, the facts checked (order, tracking, parcel status), a drafted Czech/Slovak reply and what
+// happened to it. `status`: NEW (just read) | DRAFTED (waits for the owner on /admin/posta) | AUTO_SENT | SENT
+// (owner approved) | DISMISSED | IGNORED (automatic/marketing mail) | ERROR.
+// ---------------------------------------------------------------------------
+
+model InboundMail {
+  id           String    @id @default(cuid())
+  messageId    String    @unique
+  fromEmail    String
+  fromName     String?
+  subject      String
+  bodyText     String
+  receivedAt   DateTime
+  inReplyTo    String?
+  references   String?
+  orderNumber  String?
+  category     String? // PARCEL_STATUS | STORNO | REFUND | COMPLAINT | ADDRESS_CHANGE | OTHER | AUTOMATIC
+  language     String? // cs | sk
+  facts        Json?
+  draftSubject String?
+  draftBody    String?
+  status       String    @default("NEW")
+  statusNote   String?
+  sentAt       DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status, receivedAt])
 }

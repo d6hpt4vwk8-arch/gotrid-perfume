@@ -57,6 +57,8 @@ export interface TamdaStockRow {
   stock: number;
   /** Tamda's price incl. VAT, null when not shown. */
   price: number | null;
+  /** Minimum order quantity ("min. 6"); Tamda silently raises a smaller order to it. Absent in answers saved before this field existed. */
+  min?: number | null;
 }
 
 // --- tiny HTTP layer with a cookie jar (Node's fetch has none) ---------------
@@ -212,8 +214,10 @@ export function parseResultRows(html: string): Map<string, TamdaStockRow> {
       continue;
     }
     if (!/Platné/i.test(rowText)) continue; // unknown state — leave unparsed so the caller treats it as missing
-    const max = /max\.\s*(\d+)/.exec(cells.find((c) => /max\./.test(c)) ?? "");
+    const limitsCell = cells.find((c) => /max\./.test(c)) ?? "";
+    const max = /max\.\s*(\d+)/.exec(limitsCell);
     if (!max) continue;
+    const min = /min\.\s*(\d+)/.exec(limitsCell);
     // Price from its own cell only — a thousands separator in "1 234.50 Kč"
     // would otherwise glue onto the digits of the stock number next to it.
     const price = /(\d[\d ]*[.,]\d{2})\s*Kč/.exec(cells.find((c) => /Kč/.test(c)) ?? "");
@@ -221,6 +225,7 @@ export function parseResultRows(html: string): Map<string, TamdaStockRow> {
       status: "ok",
       stock: parseInt(max[1], 10),
       price: price ? parseFloat(price[1].replace(/\s/g, "").replace(",", ".")) : null,
+      min: min ? parseInt(min[1], 10) : null,
     });
   }
   return out;
@@ -333,6 +338,9 @@ export async function syncTamdaStock(session: TamdaSession | null, opts: TamdaSy
       result.priceRaised.push({ code: product.code, name: product.name, from: Number(product.price), to: floorPrice, tamda: answer.price!, sold: product.salesCount });
     }
     if (purchaseChanged) result.purchaseUpdated++;
+    // Minimum order quantity (only a real minimum above 1 is stored; null otherwise). Skipped for answers without it.
+    const newMin = answer.status === "ok" && answer.min !== undefined ? (answer.min !== null && answer.min > 1 ? answer.min : null) : undefined;
+    const minChanged = newMin !== undefined && newMin !== product.supplierMinQty;
     stockLog.record(product.id, answer.stock, purchaseChanged ? newPurchase! : Number(product.purchasePrice));
 
     // Goods we hold ourselves stay sellable whatever Tamda says (owner's rule,
@@ -344,13 +352,14 @@ export async function syncTamdaStock(session: TamdaSession | null, opts: TamdaSy
       const reason = answer.status === "notfound" ? "notfound" : answer.stock === 0 ? "zero" : "stock";
       result.updated.push({ code: product.code, name: product.name, from: product.stock, to: target, reason });
     }
-    if (opts.dryRun || (!stockChanged && !purchaseChanged && !sellTooLow)) continue;
+    if (opts.dryRun || (!stockChanged && !purchaseChanged && !sellTooLow && !minChanged)) continue;
 
     const updated = await prisma.product.update({
       where: { id: product.id },
       data: {
         ...(stockChanged ? { stock: target } : {}),
         ...(purchaseChanged ? { purchasePrice: newPurchase! } : {}),
+        ...(minChanged ? { supplierMinQty: newMin } : {}),
         ...(sellTooLow ? { price: floorPrice, ...(dropCompareAt ? { compareAtPrice: null } : {}) } : {}),
       },
     });

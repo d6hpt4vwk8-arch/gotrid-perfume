@@ -1,0 +1,132 @@
+import { prisma } from "@/lib/prisma";
+
+/**
+ * Orders that still need goods from Tamda Express (code prefix TDE-): paid or in-processing orders, plus
+ * cash-on-delivery orders that are still NEW, without a tracking number. Per order, the lines Tamda has to supply:
+ * quantity minus what was taken from our own stock, skipping lines already marked as ordered. The owner picks orders
+ * on /admin/nakup-tamda and gets one CSV for exactly those.
+ */
+
+export const TAMDA_FREE_SHIPPING_FROM = 5000;
+
+export interface TamdaOrderLine {
+  itemId: string;
+  productId: string;
+  ean: string | null;
+  name: string;
+  qty: number;
+  /** Tamda's minimum order quantity for this product (null = none known / 1). */
+  minQty: number | null;
+  /** Cost per unit incl. VAT (purchasePrice ex VAT x vat) — Tamda's price list shows prices with VAT. */
+  unitCost: number;
+  warnings: string[];
+}
+
+export interface TamdaOrder {
+  number: string;
+  customer: string;
+  createdAt: string;
+  status: string;
+  shipping: string;
+  payment: string;
+  lines: TamdaOrderLine[];
+  /** Lines of this order that come from other suppliers (so a half-covered order is visible). */
+  otherSupplierLines: number;
+}
+
+export async function getTamdaOrders(only?: string[]): Promise<TamdaOrder[]> {
+  const orders = await prisma.order.findMany({
+    where: {
+      ...(only ? { number: { in: only } } : {}),
+      trackingNumber: null,
+      OR: [{ status: { in: ["PAID", "PROCESSING"] } }, { status: "NEW", paymentMethod: "CASH_ON_DELIVERY" }],
+    },
+    orderBy: { createdAt: "asc" },
+    select: {
+      number: true,
+      lastName: true,
+      createdAt: true,
+      status: true,
+      shippingMethod: true,
+      paymentMethod: true,
+      items: {
+        where: { isGift: false },
+        select: {
+          id: true,
+          qty: true,
+          ownStockTaken: true,
+          purchasedAt: true,
+          product: { select: { id: true, code: true, ean: true, name: true, purchasePrice: true, vatRate: true, supplierMinQty: true } },
+        },
+      },
+    },
+  });
+
+  const out: TamdaOrder[] = [];
+  for (const o of orders) {
+    const lines: TamdaOrderLine[] = [];
+    let other = 0;
+    for (const it of o.items) {
+      const p = it.product;
+      const need = it.qty - Math.min(it.ownStockTaken, it.qty);
+      if (!p || need <= 0) continue;
+      if (!p.code.startsWith("TDE-")) {
+        if (!it.purchasedAt) other++;
+        continue;
+      }
+      if (it.purchasedAt) continue;
+      const warnings: string[] = [];
+      if (!p.ean) warnings.push("chybí EAN, nejde do CSV");
+      if (Number(p.purchasePrice) <= 0) warnings.push("není nákupní cena");
+      lines.push({
+        itemId: it.id,
+        productId: p.id,
+        ean: p.ean,
+        name: p.name,
+        qty: need,
+        minQty: p.supplierMinQty,
+        unitCost: Math.round(Number(p.purchasePrice) * (1 + p.vatRate / 100) * 100) / 100,
+        warnings,
+      });
+    }
+    if (lines.length === 0) continue;
+    out.push({
+      number: o.number,
+      customer: o.lastName,
+      createdAt: o.createdAt.toISOString(),
+      status: o.status,
+      shipping: o.shippingMethod,
+      payment: o.paymentMethod,
+      lines,
+      otherSupplierLines: other,
+    });
+  }
+  return out;
+}
+
+/**
+ * One row per product across the given orders — what goes into Tamda's cart. Tamda raises a quantity below its minimum
+ * to the minimum, so `orderQty` is already that value and `surplus` is the extra units that will land in our own stock.
+ */
+export function aggregateLines(orders: TamdaOrder[]) {
+  const byProduct = new Map<string, { ean: string | null; name: string; qty: number; minQty: number | null; unitCost: number }>();
+  for (const o of orders) {
+    for (const l of o.lines) {
+      const cur = byProduct.get(l.productId);
+      if (cur) cur.qty += l.qty;
+      else byProduct.set(l.productId, { ean: l.ean, name: l.name, qty: l.qty, minQty: l.minQty, unitCost: l.unitCost });
+    }
+  }
+  return [...byProduct.values()].map((l) => {
+    const orderQty = Math.max(l.qty, l.minQty ?? 1);
+    return { ...l, orderQty, surplus: orderQty - l.qty };
+  });
+}
+
+/** The CSV Tamda's "Objednávka z CSV" page takes: header + one "EAN,Quantity" row per product (quantity already raised to the minimum). */
+export function tamdaCsv(orders: TamdaOrder[]): string {
+  const rows = aggregateLines(orders)
+    .filter((l) => l.ean)
+    .map((l) => `${l.ean},${l.orderQty}`);
+  return `EAN,Quantity\n${rows.join("\n")}\n`;
+}

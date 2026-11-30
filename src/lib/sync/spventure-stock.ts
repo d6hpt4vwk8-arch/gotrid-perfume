@@ -48,7 +48,9 @@ const CODE_PREFIX = "SPV-";
 // this level whenever the feed shows a higher wholesale price. It only ever
 // raises — a lower wholesale price doesn't auto-discount anything.
 const VAT_FACTOR = 1.21;
-const MARKUP = 1.2;
+// Owner test from 2026-11-30: 30 % on ALL SP Venture products (was 1.2). Judge after two weeks; if nothing
+// sold, the owner ends the SPV cooperation (revert with the snapshot written by scripts/raise-spv-markup-30-all.ts).
+const MARKUP = 1.3;
 // Products that are not in the feed (slowerDelivery: stock only confirmed via the
 // site search) ship from another SP Venture warehouse whose wholesale price we
 // never see — the feed price is the main warehouse's, so the stored cost can be
