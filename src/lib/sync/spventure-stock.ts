@@ -56,7 +56,8 @@ const MARKUP = 1.3;
 // never see — the feed price is the main warehouse's, so the stored cost can be
 // stale and jump on the day we actually order (a Zimaya sold at 544 on a cost we
 // no longer knew, 2026-11-05). A bigger buffer on the floor absorbs that jump.
-const MARKUP_OTHER_WAREHOUSE = 1.3;
+// Owner decision 2026-11-30: 50 % on the other-warehouse items (30 % on the rest, see MARKUP).
+const MARKUP_OTHER_WAREHOUSE = 1.5;
 // Prices within this share of the floor are left alone — import rounding and
 // small manual tweaks, not a stale price.
 const FLOOR_TOLERANCE = 0.97;
@@ -308,7 +309,7 @@ export async function syncSpVentureStock(dryRun = false, mode: SpVentureSyncMode
     await logAdminActivity({
       action: "product.spventure_price_floor",
       entityType: "Product",
-      detail: `SP Venture price floor: ${result.priceRaised.length} sell prices raised to wholesale × 1.21 × 1.2 (× 1.3 for other-warehouse items) (${result.priceRaised
+      detail: `SP Venture price floor: ${result.priceRaised.length} sell prices raised to wholesale × 1.21 × 1.3 (× 1.5 for other-warehouse items) (${result.priceRaised
         .slice(0, 5)
         .map((r) => `${r.code} ${r.from}→${r.to}`)
         .join(", ")}${result.priceRaised.length > 5 ? ", …" : ""})`,

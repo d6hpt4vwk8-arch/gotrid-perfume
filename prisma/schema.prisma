@@ -136,6 +136,9 @@ model Product {
 
   /** Supplier's minimum order quantity per product (Tamda: usually 6 or 12; null = no minimum). Filled by the Tamda sync. */
   supplierMinQty Int?
+  /// Set while the main supplier (Tamda) is out of stock and the product is kept on sale from another one:
+  /// "PAL" (Palacio) or "TCN" (Trade Concept). Null = normal. See src/lib/sync/fallback-stock.ts.
+  stockFallback  String?
 
   // Units physically held at our own location, separate from `stock` above
   // (which is the supplier-fed "available to drop-ship" number, imported

@@ -84,6 +84,13 @@ export async function runMailAgent(): Promise<MailAgentResult> {
 
       const orderNumbers = extractOrderNumbers(mail.subject, mail.text);
       const facts = await loadOrderFacts(orderNumbers, mail.fromEmail);
+      if (facts.length === 0) {
+        // Suppliers, carriers, ads and strangers: no order number and no order under this address. Not sent to the
+        // model (saves money); the owner still sees them in the mailbox itself.
+        await prisma.inboundMail.create({ data: { ...base, status: "IGNORED", statusNote: "není od zákazníka (žádná objednávka)" } });
+        result.ignored++;
+        continue;
+      }
       const triage = await triageMail(mail, facts);
 
       if (triage.category === "AUTOMATIC") {

@@ -4,7 +4,7 @@
  * falls back to DEFAULT_GOAL; `null` fields hide that bar.
  */
 export interface MonthlyGoal {
-  /** Net profit target in Kč (after goods, shipping and card fees — same figure as the order pages). */
+  /** Profit target in Kč, same figure as the dashboard: after goods, shipping, card fees and office rent. */
   profit: number | null;
   orders: number | null;
 }
@@ -12,6 +12,9 @@ export interface MonthlyGoal {
 const GOALS: Record<string, MonthlyGoal> = {
   // Owner's target for November 2026: 30 000 Kč net profit (no order-count target set).
   "2026-11": { profit: 30000, orders: null },
+  // Owner's target for December 2026: 30 000 Kč profit AFTER office rent (set 2026-11-30, lowered from 40 000 the
+  // same day; November was about 23 800 Kč after rent once products without a purchase price are corrected for).
+  "2026-12": { profit: 30000, orders: null },
 };
 
 const DEFAULT_GOAL: MonthlyGoal = { profit: null, orders: null };

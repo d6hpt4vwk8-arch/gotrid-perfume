@@ -1,6 +1,6 @@
 // One-off: lifts the sell price of SP Venture products that ship from another warehouse
-// (slowerDelivery = not in the feed) to wholesale × 1.21 × 1.3 — the same floor the stock sync
-// now uses (MARKUP_OTHER_WAREHOUSE in src/lib/sync/spventure-stock.ts). Without this the new
+// (slowerDelivery = not in the feed) to wholesale × 1.21 × 1.5 — the same floor the stock sync
+// now uses (MARKUP_OTHER_WAREHOUSE (1.5 since 2026-11-30) in src/lib/sync/spventure-stock.ts). Without this the new
 // floor only reaches a product when the daily sync resolves it on the supplier's site.
 //
 //   npx tsx --env-file=.env scripts/raise-spv-other-warehouse-floor.ts           dry run
@@ -11,7 +11,7 @@ import { logAdminActivity } from "../src/lib/admin/activity-log";
 import { prisma } from "../src/lib/prisma";
 
 const VAT_FACTOR = 1.21;
-const MARKUP = 1.3;
+const MARKUP = 1.5;
 const FLOOR_TOLERANCE = 0.97;
 
 async function plan() {
@@ -48,7 +48,7 @@ async function main() {
     return;
   }
   await mkdir("ops/snapshots", { recursive: true });
-  const file = `ops/snapshots/spv-otherwh-floor-${Date.now()}.json`;
+  const file = `ops/snapshots/spv-otherwh-floor50-${Date.now()}.json`;
   await writeFile(file, JSON.stringify(todo.map((p) => ({ id: p.id, price: p.price, compareAtPrice: p.compareAtPrice }))));
   for (const p of todo) {
     await prisma.product.update({
@@ -59,7 +59,7 @@ async function main() {
   await logAdminActivity({
     action: "product.spventure_price_floor",
     entityType: "Product",
-    detail: `SP Venture other-warehouse floor (wholesale × 1.21 × 1.3): ${todo.length} sell prices raised, snapshot ${file}`,
+    detail: `SP Venture other-warehouse floor (wholesale × 1.21 × 1.5): ${todo.length} sell prices raised, snapshot ${file}`,
   });
   console.log(`updated ${todo.length}; snapshot ${file}`);
 }

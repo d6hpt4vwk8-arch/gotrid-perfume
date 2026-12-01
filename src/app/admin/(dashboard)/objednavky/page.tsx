@@ -1,3 +1,4 @@
+import { supplierTag } from "@/lib/admin/supplier-tag";
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -97,7 +98,12 @@ export default async function AdminOrdersPage({
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { items: { select: { name: true, qty: true, isGift: true, ownStockTaken: true }, orderBy: { name: "asc" } } },
+      include: {
+        items: {
+          select: { name: true, qty: true, isGift: true, ownStockTaken: true, purchasedAt: true, product: { select: { code: true, stockFallback: true } } },
+          orderBy: { name: "asc" },
+        },
+      },
     }),
     prisma.order.count({ where }),
     getReturnStatsByMethod(),
@@ -300,6 +306,29 @@ export default async function AdminOrdersPage({
                         🏠 {all ? "vše" : "část"}
                       </span>
                     );
+                  })()}
+                  {(() => {
+                    // Where the rest of the order has to be bought: one chip per supplier; ✓ = every such line already ordered.
+                    const bySupplier = new Map<string, { tag: NonNullable<ReturnType<typeof supplierTag>>; lines: number; done: number }>();
+                    for (const i of o.items) {
+                      if (i.isGift || i.ownStockTaken >= i.qty) continue;
+                      const tag = supplierTag(i.product?.code, i.product?.stockFallback);
+                      if (!tag) continue;
+                      const e = bySupplier.get(tag.abbr) ?? { tag, lines: 0, done: 0 };
+                      e.lines++;
+                      if (i.purchasedAt) e.done++;
+                      bySupplier.set(tag.abbr, e);
+                    }
+                    return [...bySupplier.values()].map((e) => (
+                      <span
+                        key={e.tag.abbr}
+                        title={`${e.tag.name}: ${e.lines} ${e.lines === 1 ? "položka" : "položek"}${e.done === e.lines ? " (vše už objednáno)" : ""}`}
+                        className={`ml-1.5 rounded px-1.5 py-0.5 text-xs font-semibold ${e.tag.className}${e.done === e.lines ? " opacity-50" : ""}`}
+                      >
+                        {e.tag.abbr}
+                        {e.done === e.lines ? " ✓" : ""}
+                      </span>
+                    ));
                   })()}
                   {o.customerNote && (
                     <span title={o.customerNote} className="ml-1.5">

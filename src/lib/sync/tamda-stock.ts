@@ -26,6 +26,7 @@ import { prisma } from "@/lib/prisma";
 import { logAdminActivity } from "@/lib/admin/activity-log";
 import { notifyStockAlerts } from "@/lib/stock-alerts";
 import { createSupplierLogRecorder } from "@/lib/sync/supplier-stock-log";
+import { applyFallbackStock } from "@/lib/sync/fallback-stock";
 
 const BASE = "https://tamdaexpress.eu";
 const CODE_PREFIX = "TDE-";
@@ -346,18 +347,23 @@ export async function syncTamdaStock(session: TamdaSession | null, opts: TamdaSy
     // Goods we hold ourselves stay sellable whatever Tamda says (owner's rule,
     // 2026-10-09): the storefront gates availability on `stock` alone, so the
     // supplier number is never allowed to push it below our own units.
-    const target = Math.max(answer.stock, product.ownStock);
+    // A product kept on sale from a second supplier (fallback-stock.ts) keeps that stock while Tamda is at 0, and
+    // returns to Tamda's number as soon as Tamda has it again.
+    const keepFallback = product.stockFallback !== null && answer.stock === 0;
+    const endFallback = product.stockFallback !== null && answer.stock > 0;
+    const target = keepFallback ? product.stock : Math.max(answer.stock, product.ownStock);
     const stockChanged = target !== product.stock;
     if (stockChanged) {
       const reason = answer.status === "notfound" ? "notfound" : answer.stock === 0 ? "zero" : "stock";
       result.updated.push({ code: product.code, name: product.name, from: product.stock, to: target, reason });
     }
-    if (opts.dryRun || (!stockChanged && !purchaseChanged && !sellTooLow && !minChanged)) continue;
+    if (opts.dryRun || (!stockChanged && !purchaseChanged && !sellTooLow && !minChanged && !endFallback)) continue;
 
     const updated = await prisma.product.update({
       where: { id: product.id },
       data: {
         ...(stockChanged ? { stock: target } : {}),
+        ...(endFallback ? { stockFallback: null, slowerDelivery: false } : {}),
         ...(purchaseChanged ? { purchasePrice: newPurchase! } : {}),
         ...(minChanged ? { supplierMinQty: newMin } : {}),
         ...(sellTooLow ? { price: floorPrice, ...(dropCompareAt ? { compareAtPrice: null } : {}) } : {}),
@@ -369,7 +375,11 @@ export async function syncTamdaStock(session: TamdaSession | null, opts: TamdaSy
     }
   }
 
-  if (!opts.dryRun) await stockLog.flush();
+  if (!opts.dryRun) {
+    await stockLog.flush();
+    // Items Tamda has just run out of stay on sale from Palacio / Trade Concept where possible.
+    await applyFallbackStock().catch((err) => console.error("[tamda-sync] second-supplier step failed", err));
+  }
 
   if (!opts.dryRun && (result.updated.length > 0 || result.priceRaised.length > 0 || result.purchaseUpdated > 0)) {
     const toZero = result.updated.filter((u) => u.to === 0).length;

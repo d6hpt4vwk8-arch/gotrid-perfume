@@ -1,3 +1,4 @@
+import { supplierTag } from "@/lib/admin/supplier-tag";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -212,6 +213,19 @@ export default async function AdminOrderDetailPage({
                   {item.name}
                   {item.isGift && <span className="font-semibold text-ok"> — DÁREK</span>} × {item.qty}
                 </span>
+                {(() => {
+                  const tag = item.isGift ? null : supplierTag(item.product?.code, item.product?.stockFallback);
+                  if (!tag) return null;
+                  return (
+                    <span className="mt-0.5 flex items-center gap-1.5 text-xs">
+                      <span title={tag.name} className={`rounded px-1.5 py-0.5 font-semibold ${tag.className}`}>
+                        {tag.abbr}
+                      </span>
+                      <span className="text-accent-2">{tag.name}</span>
+                      {item.purchasedAt && <span className="text-green-800">✓ objednáno</span>}
+                    </span>
+                  );
+                })()}
                 {item.ean && <span className="text-xs text-accent-2">EAN: {item.ean}</span>}
                 {!item.isGift && item.ownStockTaken > 0 && (
                   <span className="mt-0.5 text-xs font-medium text-green-800">

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/format";
 import { DailyChart, type ChartMetric } from "@/components/admin/daily-chart";
 import { getMonthlyGoal } from "@/lib/admin-goals";
+import { monthlyRent } from "@/lib/fixed-costs";
 import {
   addDays,
   getDailySeries,
@@ -228,6 +229,11 @@ export default async function AdminDashboardPage({
           )}
         </Card>
       </div>
+
+      <p className="-mt-3 text-xs text-accent-2">
+        Zisk na této stránce = po odečtení zboží, dopravy, poplatků za platby a nájmu kanceláře ({formatPrice(monthlyRent(monthKey))} měsíčně,
+        rozpočítaný po dnech). Reklama odečtena není. Zisk na detailu objednávky je bez nájmu.
+      </p>
 
       {/* Own stock: how much of what we sell already comes from our shelf */}
       <Card>

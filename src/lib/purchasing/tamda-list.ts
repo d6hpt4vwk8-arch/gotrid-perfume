@@ -56,7 +56,7 @@ export async function getTamdaOrders(only?: string[]): Promise<TamdaOrder[]> {
           qty: true,
           ownStockTaken: true,
           purchasedAt: true,
-          product: { select: { id: true, code: true, ean: true, name: true, purchasePrice: true, vatRate: true, supplierMinQty: true } },
+          product: { select: { id: true, code: true, ean: true, name: true, purchasePrice: true, vatRate: true, supplierMinQty: true, stockFallback: true } },
         },
       },
     },
@@ -70,7 +70,8 @@ export async function getTamdaOrders(only?: string[]): Promise<TamdaOrder[]> {
       const p = it.product;
       const need = it.qty - Math.min(it.ownStockTaken, it.qty);
       if (!p || need <= 0) continue;
-      if (!p.code.startsWith("TDE-")) {
+      // Tamda is out and the product is sold from a second supplier: it must not go into the Tamda CSV.
+      if (!p.code.startsWith("TDE-") || p.stockFallback) {
         if (!it.purchasedAt) other++;
         continue;
       }
