@@ -19,11 +19,22 @@ export function isExcludedFromGoogleAds(product: {
   return false;
 }
 
-// Cannabis/CBD names are a restricted category for Google Shopping and Meta (and the EU rules differ per
-// country), so they stay out of both feeds. Plain hemp-seed cosmetics ("konopné semínko", "konopný balzám")
-// are legal everyday products and are not matched — only an explicit CBD or cannabis in the name.
-export function isHempRestricted(name: string): boolean {
-  return /\bcbd\b|cannab|cannasex/i.test(name);
+// Cannabis/CBD/hemp names are a restricted category for Google Shopping and Meta (and the EU rules differ per
+// country), so they stay out of both feeds. This used to match only an explicit CBD or cannabis in the name and
+// leave plain hemp cosmetics in, but on 2026-12-06 Merchant Center disapproved exactly those ("Konopná koupelová
+// sůl", "Konopný masážní gel CANNAHOT", "Tygří masážní gel Forte s konopím"). A repeat policy hit on the new account
+// is not worth a few hemp SKUs, so any konop*/cannah*/hemp name is kept out.
+export function isHempRestricted(name: string, description?: string | null): boolean {
+  if (/\bcbd\b|cannab|cannah|cannasex|konop|hemp|c[eé]b[eé]d[eé]/i.test(name)) return true;
+  // The same words in the description are read by Merchant Center too (Palacio bath salts and a "CéBéDé" hand cream
+  // came in under harmless names), so a hemp/CBD description keeps the product out as well.
+  return !!description && /\bcbd\b|cannab|konop|hemp|c[eé]b[eé]d[eé]/i.test(description);
+}
+
+// Condoms, lubricants and other adult-oriented products need Google's adult-content handling and are a restricted
+// category on Meta; not worth the policy risk on the new account. Plain intimate hygiene (Lactacyd, Chilly) is fine.
+export function isAdultRestricted(name: string): boolean {
+  return /kondom|lubrik|lubricat|durex|erotic|vibr[aá]tor|sex\s*shop/i.test(name);
 }
 
 
@@ -64,6 +75,7 @@ export function isLuxuryOrNiche(brandName: string | null, name: string): boolean
 export function isGoogleListable(p: {
   code: string;
   name: string;
+  description?: string | null;
   isDefective: boolean;
   brandName: string | null;
   isPerfume: boolean;
@@ -73,7 +85,8 @@ export function isGoogleListable(p: {
     !isConditionFlagged(p.name, p.isDefective) &&
     isPaidAdsEligible(p.code, p.brandName) &&
     !isExcludedFromGoogleAds(p) &&
-    !isHempRestricted(p.name) &&
+    !isHempRestricted(p.name, p.description) &&
+    !isAdultRestricted(p.name) &&
     !isLuxuryOrNiche(p.brandName, p.name)
   );
 }

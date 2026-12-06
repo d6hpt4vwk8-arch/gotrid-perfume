@@ -50,7 +50,7 @@ const ORIGINAL_CATALOG_CODE = /^\d{1,5}$/;
 // at all). Explicit brand allowlist, not a category/prefix rule, so a
 // genuine luxury/niche/designer perfume brand from the same supplier (Dior,
 // Chanel, Xerjoff, Byredo, …) stays excluded rather than slipping back in.
-const MASS_MARKET_BRANDS = new Set(
+export const MASS_MARKET_BRANDS = new Set(
   [
     // Pharmacy / dermocosmetic skincare
     "Bioderma", "Vichy", "La Roche-Posay", "Nuxe", "CeraVe", "Uriage",

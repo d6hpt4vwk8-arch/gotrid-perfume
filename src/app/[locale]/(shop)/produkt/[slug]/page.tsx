@@ -244,6 +244,7 @@ export default async function ProductPage({
   const googleListable = isGoogleListable({
     code: product.code,
     name: product.name,
+    description: product.description,
     isDefective: product.isDefective,
     brandName: product.brand?.name ?? null,
     isPerfume: product.categories.some((c) => c.category.fullSlug.startsWith("parfemy")),
