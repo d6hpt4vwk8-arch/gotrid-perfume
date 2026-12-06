@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/format";
+import { unitCost } from "@/lib/cost-of-goods";
 import { OwnStockQuickInput } from "@/components/admin/own-stock-quick-input";
 
 const VELOCITY_WINDOW_DAYS = 60;
@@ -19,6 +20,7 @@ export default async function OwnStockPage() {
         ownStock: true,
         stock: true,
         purchasePrice: true,
+        vatRate: true,
         price: true,
         brand: { select: { name: true } },
       },
@@ -44,8 +46,11 @@ export default async function OwnStockPage() {
       const sold60d = soldByProductId.get(p.id) ?? 0;
       const dailyVelocity = sold60d / VELOCITY_WINDOW_DAYS;
       const daysRemaining = dailyVelocity > 0 ? p.ownStock / dailyVelocity : null;
-      const stockValue = Number(p.purchasePrice) * p.ownStock;
-      return { ...p, sold60d, daysRemaining, stockValue };
+      // Same cost as the profit figures: purchase price incl. VAT while we are not a VAT payer; a missing one is
+      // estimated as 50 % of the selling price and flagged.
+      const { cost, estimated } = unitCost(p);
+      const stockValue = cost * p.ownStock;
+      return { ...p, sold60d, daysRemaining, stockValue, unitCostValue: cost, estimated };
     })
     .sort((a, b) => {
       if (a.daysRemaining === null && b.daysRemaining === null) return b.ownStock - a.ownStock;
@@ -57,6 +62,8 @@ export default async function OwnStockPage() {
   // What's actually tied up in own-stock goods at cost — not the same as
   // their retail value, and not `stock` (dropship, never paid for yet).
   const totalStockValue = rows.reduce((sum, p) => sum + p.stockValue, 0);
+  const estimatedValue = rows.reduce((sum, p) => sum + (p.estimated ? p.stockValue : 0), 0);
+  const estimatedCount = rows.filter((p) => p.estimated).length;
 
   return (
     <div className="flex flex-col gap-4">
@@ -65,6 +72,11 @@ export default async function OwnStockPage() {
         <div className="text-right">
           <div className="text-xs uppercase text-accent-2">Zamrzlé peníze ve skladu</div>
           <div className="text-2xl font-bold text-ink">{formatPrice(totalStockValue)}</div>
+          {estimatedCount > 0 && (
+            <div className="text-xs font-semibold text-amber-800">
+              z toho odhad {formatPrice(estimatedValue)} ({estimatedCount} položek bez nákupní ceny, 50 % z prodejní)
+            </div>
+          )}
         </div>
       </div>
       <p className="text-sm text-accent-2">
@@ -72,7 +84,7 @@ export default async function OwnStockPage() {
         rozdíl od „Sklad“, které jen odráží dostupnost u dodavatele. Tyto produkty se zároveň
         zobrazují přednostně na webu (hlavní stránka, kategorie, podobné produkty, košík).
         Součet vpravo nahoře je nákupní cena × počet kusů přes všechny tyto produkty — kolik
-        peněz je reálně vázáno v tom, co už máme koupené a ležící u sebe.
+        peněz je reálně vázáno v tom, co už máme koupené a ležící u sebe. Nákupní cena je s DPH (jako v zisku objednávek); kde chybí, počítá se odhad 50 % z prodejní ceny (žlutě).
       </p>
 
       <div className="overflow-x-auto rounded-sm border border-line bg-white">
@@ -115,8 +127,15 @@ export default async function OwnStockPage() {
                     <span>~{Math.round(p.daysRemaining)} dní</span>
                   )}
                 </td>
-                <td className="px-3 py-2">{formatPrice(p.purchasePrice)}</td>
-                <td className="px-3 py-2 font-medium">{formatPrice(p.stockValue)}</td>
+                <td className={`px-3 py-2 ${p.estimated ? "text-amber-800" : ""}`}>
+                  {p.estimated ? "~" : ""}
+                  {formatPrice(p.unitCostValue)}
+                  {p.estimated && <div className="text-xs">odhad</div>}
+                </td>
+                <td className={`px-3 py-2 font-medium ${p.estimated ? "text-amber-800" : ""}`}>
+                  {p.estimated ? "~" : ""}
+                  {formatPrice(p.stockValue)}
+                </td>
               </tr>
             ))}
             {rows.length === 0 && (
