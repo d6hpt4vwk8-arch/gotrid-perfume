@@ -6,7 +6,7 @@ import { formatPrice, formatEurAmount } from "@/lib/format";
 import { getSettings } from "@/lib/settings.server";
 import { SHIPPING_LABELS, PAYMENT_LABELS, getShippingCost } from "@/lib/shipping";
 import { getPaymentFee } from "@/lib/payment-fee";
-import { purchaseCost } from "@/lib/cost-of-goods";
+import { unitCost } from "@/lib/cost-of-goods";
 import { ShippingIcon } from "@/components/shipping-icons";
 import { ORDER_STATUS_LABELS } from "@/lib/orders/status-labels";
 import { emailInvoice, updateOrderStatus } from "@/lib/admin/actions/orders";
@@ -37,11 +37,13 @@ export default async function AdminOrderDetailPage({
   // hasn't changed since. A gift item and one with no matched product (a
   // deleted/renamed SKU) both cost us nothing to source here — as good as
   // this can do without a real historical cost record.
-  const costOfGoods = order.items.reduce(
-    (sum, item) =>
-      sum + (item.isGift || !item.product ? 0 : purchaseCost(item.product.purchasePrice, item.product.vatRate) * item.qty),
-    0,
-  );
+  let estimatedCost = 0; // part of costOfGoods that is a 50 %-of-price guess because the product has no purchasePrice
+  const costOfGoods = order.items.reduce((sum, item) => {
+    if (item.isGift || !item.product) return sum;
+    const { cost, estimated } = unitCost(item.product, item.unitPrice);
+    if (estimated) estimatedCost += cost * item.qty;
+    return sum + cost * item.qty;
+  }, 0);
   // Own-stock share of the goods on this order (gifts excluded): units and value at the selling price.
   const ownStockLines = order.items
     .filter((i) => !i.isGift)
@@ -303,7 +305,14 @@ export default async function AdminOrderDetailPage({
             <span>{formatPrice(order.total)}</span>
           </div>
           <div className="flex justify-between text-accent-2">
-            <span>Náklady na zboží (nákup s DPH)</span>
+            <span>
+              Náklady na zboží (nákup s DPH)
+              {estimatedCost > 0 && (
+                <span className="ml-2 rounded-sm bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
+                  z toho odhad {formatPrice(estimatedCost)} (50 % ceny, chybí nákupní cena)
+                </span>
+              )}
+            </span>
             <span>−{formatPrice(costOfGoods)}</span>
           </div>
           <div className="flex justify-between text-accent-2">

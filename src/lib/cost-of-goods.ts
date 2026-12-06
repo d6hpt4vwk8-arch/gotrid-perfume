@@ -12,3 +12,20 @@ export function purchaseCost(purchasePrice: number | { toString(): string }, vat
   const net = Number(purchasePrice);
   return currentSeller().vatPayer ? net : net * (1 + vatRate / 100);
 }
+
+/** Share of the selling price assumed as cost when a product has no purchasePrice (0). An estimate, not a real cost. */
+export const ESTIMATED_COST_SHARE = 0.5;
+
+type CostProduct = { purchasePrice: unknown; vatRate: unknown; price?: unknown };
+
+/**
+ * Cost of one unit for profit figures. A product without a purchasePrice (0 / missing) would show a 100 % margin,
+ * so its cost is estimated as ESTIMATED_COST_SHARE of the selling price and flagged `estimated: true` so the admin
+ * can tell it apart from a real cost. `fallbackPrice` is used when the product row carries no price (e.g. order lines).
+ */
+export function unitCost(product: CostProduct, fallbackPrice?: unknown): { cost: number; estimated: boolean } {
+  const real = Number(product.purchasePrice);
+  if (real > 0) return { cost: purchaseCost(real, Number(product.vatRate)), estimated: false };
+  const price = Number(product.price ?? fallbackPrice ?? 0);
+  return { cost: price * ESTIMATED_COST_SHARE, estimated: true };
+}

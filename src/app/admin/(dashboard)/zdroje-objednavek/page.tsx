@@ -4,7 +4,7 @@ import { formatPrice } from "@/lib/format";
 import { getSettings } from "@/lib/settings.server";
 import { getShippingCost } from "@/lib/shipping";
 import { getPaymentFee } from "@/lib/payment-fee";
-import { purchaseCost } from "@/lib/cost-of-goods";
+import { unitCost } from "@/lib/cost-of-goods";
 import { NO_SOURCE, trafficChannel } from "@/lib/admin/traffic-channel";
 
 // Same inclusion rule as the dashboard's daily figures: paid/processed orders plus
@@ -43,7 +43,7 @@ export default async function OrderSourcesPage({
         shippingMethod: true,
         shippingCountry: true,
         paymentMethod: true,
-        items: { select: { qty: true, isGift: true, product: { select: { purchasePrice: true, vatRate: true } } } },
+        items: { select: { qty: true, isGift: true, unitPrice: true, product: { select: { purchasePrice: true, vatRate: true, price: true } } } },
       },
     }),
   ]);
@@ -52,7 +52,7 @@ export default async function OrderSourcesPage({
   for (const order of orders) {
     const costOfGoods = order.items.reduce(
       (sum, item) =>
-        sum + (item.isGift || !item.product ? 0 : purchaseCost(item.product.purchasePrice, item.product.vatRate) * item.qty),
+        sum + (item.isGift || !item.product ? 0 : unitCost(item.product, item.unitPrice).cost * item.qty),
       0,
     );
     const shippingCost = getShippingCost(order.shippingMethod, settings, order.shippingCountry, order.paymentMethod);

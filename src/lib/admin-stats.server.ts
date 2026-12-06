@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSettings, type ShopSettings } from "@/lib/settings.server";
 import { getShippingCost } from "@/lib/shipping";
-import { purchaseCost } from "@/lib/cost-of-goods";
+import { purchaseCost, unitCost } from "@/lib/cost-of-goods";
 import { getPaymentFee } from "@/lib/payment-fee";
 import { rentForDay } from "@/lib/fixed-costs";
 
@@ -70,7 +70,7 @@ type ProfitOrderRow = {
   shippingMethod: Parameters<typeof getShippingCost>[0];
   shippingCountry: string | null;
   paymentMethod: Parameters<typeof getPaymentFee>[0];
-  items: { qty: number; isGift: boolean; product: { purchasePrice: unknown; vatRate: unknown } | null }[];
+  items: { qty: number; isGift: boolean; unitPrice?: unknown; product: { purchasePrice: unknown; vatRate: unknown; price?: unknown } | null }[];
 };
 
 /** Net profit of one order — identical formula to the order detail page and the dashboard cards. */
@@ -80,7 +80,7 @@ export function orderNetProfit(order: ProfitOrderRow, settings: ShopSettings): n
       sum +
       (item.isGift || !item.product
         ? 0
-        : purchaseCost(item.product.purchasePrice as never, item.product.vatRate as never) * item.qty),
+        : unitCost(item.product, item.unitPrice).cost * item.qty),
     0,
   );
   const shippingCost = getShippingCost(order.shippingMethod, settings, order.shippingCountry ?? "CZ", order.paymentMethod);
@@ -106,7 +106,7 @@ export async function getDailySeries(fromDay: string, toDay: string): Promise<Da
       shippingMethod: true,
       shippingCountry: true,
       paymentMethod: true,
-      items: { select: { qty: true, isGift: true, product: { select: { purchasePrice: true, vatRate: true } } } },
+      items: { select: { qty: true, isGift: true, unitPrice: true, product: { select: { purchasePrice: true, vatRate: true, price: true } } } },
     },
   });
   const byDay = new Map<string, DayPoint>();
@@ -253,7 +253,7 @@ export async function getOwnStockSnapshot(): Promise<OwnStockSnapshot> {
   let retailValue = 0;
   for (const p of products) {
     units += p.ownStock;
-    costValue += purchaseCost(p.purchasePrice as never, p.vatRate as never) * p.ownStock;
+    costValue += unitCost(p).cost * p.ownStock;
     retailValue += Number(p.price) * p.ownStock;
   }
   return { skus: products.length, units, costValue, retailValue };

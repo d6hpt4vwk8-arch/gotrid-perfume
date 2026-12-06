@@ -86,6 +86,11 @@ export function ProductForm({
             defaultValue={product ? Number(product.purchasePrice) : undefined}
             className="rounded-sm border border-line px-3 py-2"
           />
+          {product && Number(product.purchasePrice) <= 0 && (
+            <span className="text-xs font-semibold text-amber-800">
+              Nezadáno — v zisku se počítá odhad 50 % z prodejní ceny ({Math.round(Number(product.price) * 0.5)} Kč)
+            </span>
+          )}
         </label>
       </div>
 
