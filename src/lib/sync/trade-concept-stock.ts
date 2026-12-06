@@ -74,9 +74,11 @@ export async function syncTradeConceptStock(dryRun = false): Promise<TcSyncResul
   result.configured = true;
   result.feedProducts = feed.size;
 
-  const products = await prisma.product.findMany({ where: { code: { startsWith: CODE_PREFIX } } });
-  result.checked = products.length;
   const eanOf = (p: { ean: string | null; code: string }) => p.ean ?? p.code.slice(CODE_PREFIX.length);
+  // The feed is keyed by EAN. Items Trade Concept sells under an internal code without an EAN (some candles, aroma lamps)
+  // cannot be matched, so the sync leaves them alone instead of treating them as "gone from the feed".
+  const products = (await prisma.product.findMany({ where: { code: { startsWith: CODE_PREFIX } } })).filter((p) => /^\d{8,14}$/.test(eanOf(p)));
+  result.checked = products.length;
   const unavailable = products.filter((p) => (feed.get(eanOf(p))?.stock ?? 0) === 0).length;
   if (products.length >= 50 && unavailable / products.length > MAX_PLAUSIBLE_UNAVAILABLE_SHARE) {
     result.aborted = `${unavailable} of ${products.length} products would be unavailable — nothing written`;

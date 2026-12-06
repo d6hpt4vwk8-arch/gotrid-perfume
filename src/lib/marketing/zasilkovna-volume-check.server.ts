@@ -20,7 +20,7 @@ export async function checkZasilkovnaVolumeMilestone() {
 
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
   const count = await prisma.order.count({
-    where: { shippingMethod: "ZASILKOVNA", createdAt: { gte: since } },
+    where: { shippingMethod: { in: ["ZASILKOVNA", "ZASILKOVNA_HD"] }, createdAt: { gte: since } },
   });
 
   if (count < VOLUME_THRESHOLD) return { sent: false, reason: "below-threshold" as const, count };

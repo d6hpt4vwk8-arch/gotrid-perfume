@@ -4,6 +4,7 @@ import { formatPrice } from "@/lib/format";
 import { DailyChart, type ChartMetric } from "@/components/admin/daily-chart";
 import { getMonthlyGoal } from "@/lib/admin-goals";
 import { monthlyRent } from "@/lib/fixed-costs";
+import { getCarrierVolumes } from "@/lib/admin-carrier-volume";
 import {
   addDays,
   getDailySeries,
@@ -89,8 +90,9 @@ export default async function AdminDashboardPage({
   const prevFrom = addDays(curFrom, -days);
   const fetchFrom = [prevFrom, prevMonthStart].sort()[0];
 
-  const [series, repeat, ownShare, ownSnapshot, newOrders, pendingReviews, productCount, topSellers, lowStock, unconfirmedToday] = await Promise.all([
+  const [series, carrierVolumes, repeat, ownShare, ownSnapshot, newOrders, pendingReviews, productCount, topSellers, lowStock, unconfirmedToday] = await Promise.all([
     getDailySeries(fetchFrom, today),
+    getCarrierVolumes(),
     getRepeatStats(),
     getOwnStockShare(6),
     getOwnStockSnapshot(),
@@ -234,6 +236,49 @@ export default async function AdminDashboardPage({
         Zisk na této stránce = po odečtení zboží, dopravy, poplatků za platby a nájmu kanceláře ({formatPrice(monthlyRent(monthKey))} měsíčně,
         rozpočítaný po dnech). Reklama odečtena není. Zisk na detailu objednávky je bez nájmu.
       </p>
+
+      {/* Carrier volume tiers: parcels in the rolling 30 days vs the 300-parcel goal */}
+      <Card>
+        <div className="mb-3">
+          <h2 className="font-semibold text-ink">📦 Zásilky za 30 dní — cíl 300 u každého dopravce</h2>
+          <p className="text-xs text-accent-2">
+            Posuvné okno posledních 30 dní včetně dneška ({fmtDay(carrierVolumes[0].windowFrom)} – {fmtDay(carrierVolumes[0].windowTo)}); každý den nejstarší den vypadne.
+            Počítají se objednávky s tímto dopravcem (bez zrušených a nezaplacených karet), proto se může lišit o den dva od čísla dopravce.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {carrierVolumes.map((v) => {
+            const pct = Math.min(100, (v.count / v.goal) * 100);
+            const reached = v.count >= v.goal;
+            return (
+              <div key={v.key} className="rounded-sm border border-line p-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-medium text-ink">{v.label}</span>
+                  <span className="text-2xl font-bold tabular-nums text-ink">
+                    {v.count} <span className="text-base font-normal text-accent-2">/ {v.goal}</span>
+                  </span>
+                </div>
+                <div className="my-2 h-3 rounded-sm bg-line/50">
+                  <div className={`h-full rounded-sm ${reached ? "bg-ok" : "bg-accent-2"}`} style={{ width: `${pct}%` }} />
+                </div>
+                <div className="text-sm font-medium text-ink">
+                  {reached
+                    ? "🎉 Cíl splněn"
+                    : `Zbývá ${v.goal - v.count} zásilek`}
+                  {!reached &&
+                    (v.daysToGoal === null
+                      ? " · při tempu posledních 7 dní cíle nedosáhneme"
+                      : ` · při tempu posledních 7 dní za ~${v.daysToGoal} ${v.daysToGoal === 1 ? "den" : v.daysToGoal < 5 ? "dny" : "dní"}`)}
+                </div>
+                <div className="mt-1 text-xs text-accent-2">
+                  Průměr 30 dní {v.avgPerDay.toFixed(1)}/den · posledních 7 dní {v.last7PerDay.toFixed(1)}/den · pro cíl je potřeba{" "}
+                  {v.neededPerDay.toFixed(1)}/den · za 30 dní při současném tempu ≈ {v.projected}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
 
       {/* Own stock: how much of what we sell already comes from our shelf */}
       <Card>

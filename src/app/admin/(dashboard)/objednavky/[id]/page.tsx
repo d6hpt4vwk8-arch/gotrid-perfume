@@ -88,7 +88,7 @@ export default async function AdminOrderDetailPage({
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-ink">Objednávka {order.number}</h1>
         <div className="flex items-center gap-4">
-          {order.shippingMethod === "ZASILKOVNA" && (
+          {(order.shippingMethod === "ZASILKOVNA" || order.shippingMethod === "ZASILKOVNA_HD") && (
             <a
               href={`/api/admin/orders/${order.id}/label`}
               target="_blank"
@@ -350,6 +350,7 @@ export default async function AdminOrderDetailPage({
             className="rounded-sm border border-line px-3 py-2 text-sm"
           />
           {(order.shippingMethod === "ZASILKOVNA" ||
+            order.shippingMethod === "ZASILKOVNA_HD" ||
             order.shippingMethod === "GLS" ||
             order.shippingMethod === "GLS_MISTO") && (
             <label className="flex items-center gap-2 text-sm text-accent-2">

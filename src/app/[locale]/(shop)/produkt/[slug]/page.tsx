@@ -518,7 +518,7 @@ export default async function ProductPage({
               ) : (
                 <span className="h-1.5 w-1.5 rounded-full bg-accent-2" />
               )}
-              {product.stock > 0 ? tr("Skladem ({n} ks)", { n: product.stock }) : tr("Vyprodáno")}
+              {product.stock > 0 ? tr("Skladem ({n} ks)", { n: product.stock > 100 ? "100+" : product.stock }) : tr("Vyprodáno")}
             </span>
 
             {/* The old "máme na jiném skladu, doručení trvá déle" warning was removed
