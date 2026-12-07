@@ -131,3 +131,50 @@ export function tamdaCsv(orders: TamdaOrder[]): string {
     .map((l) => `${l.ean},${l.orderQty}`);
   return `EAN,Quantity\n${rows.join("\n")}\n`;
 }
+
+/**
+ * Tamda CSV for orders ticked in the order list (by order id). No status / tracking / "already ordered" filter: the owner
+ * picks the orders himself and deletes what he does not need in Tamda's cart. Lines of other suppliers, own-stock lines
+ * and products currently sold from a fallback supplier are left out; lines without EAN are reported in `skipped`.
+ */
+export async function tamdaCsvForOrderIds(ids: string[]) {
+  const orders = await prisma.order.findMany({
+    where: { id: { in: ids } },
+    select: {
+      number: true,
+      items: {
+        where: { isGift: false },
+        select: {
+          qty: true,
+          ownStockTaken: true,
+          product: { select: { id: true, code: true, ean: true, name: true, supplierMinQty: true, stockFallback: true } },
+        },
+      },
+    },
+  });
+  const byProduct = new Map<string, { ean: string | null; name: string; qty: number; minQty: number | null }>();
+  const otherSupplier: string[] = [];
+  for (const o of orders) {
+    for (const it of o.items) {
+      const p = it.product;
+      const need = it.qty - Math.min(it.ownStockTaken, it.qty);
+      if (!p || need <= 0) continue;
+      if (!p.code.startsWith("TDE-") || p.stockFallback) {
+        otherSupplier.push(`${o.number}: ${p ? p.name : "?"}`);
+        continue;
+      }
+      const cur = byProduct.get(p.id);
+      if (cur) cur.qty += need;
+      else byProduct.set(p.id, { ean: p.ean, name: p.name, qty: need, minQty: p.supplierMinQty });
+    }
+  }
+  const rows = [...byProduct.values()].map((l) => ({ ...l, orderQty: Math.max(l.qty, l.minQty ?? 1) }));
+  const withEan = rows.filter((r) => r.ean);
+  return {
+    csv: `EAN,Quantity\n${withEan.map((r) => `${r.ean},${r.orderQty}`).join("\n")}\n`,
+    orders: orders.length,
+    products: withEan.length,
+    skippedNoEan: rows.filter((r) => !r.ean).map((r) => r.name),
+    otherSupplier,
+  };
+}

@@ -13,6 +13,7 @@ function checkboxes(): HTMLInputElement[] {
 // way the single-order label links open, so the browser's own PDF viewer shows the merged result.
 export function OrderBulkLabels() {
   const [count, setCount] = useState(0);
+  const [tamdaInfo, setTamdaInfo] = useState<string | null>(null);
 
   useEffect(() => {
     const update = () => setCount(checkboxes().filter((c) => c.checked).length);
@@ -44,6 +45,44 @@ export function OrderBulkLabels() {
     form.remove();
   }
 
+  // CSV of the Tamda lines of the ticked orders (EAN,Quantity for Tamda's "Objednávka z CSV"); the owner removes what he
+  // does not need in Tamda's cart.
+  async function tamdaCsv() {
+    const ids = checkboxes()
+      .filter((c) => c.checked)
+      .map((c) => c.value);
+    if (ids.length === 0) return;
+    setTamdaInfo("Připravuji CSV…");
+    try {
+      const body = new FormData();
+      body.set("ids", ids.join(","));
+      const res = await fetch("/api/admin/orders/tamda-csv", { method: "POST", body });
+      if (!res.ok) {
+        setTamdaInfo("CSV se nepodařilo vytvořit.");
+        return;
+      }
+      const info = JSON.parse(decodeURIComponent(res.headers.get("X-Tamda-Info") ?? "{}")) as {
+        orders: number;
+        products: number;
+        skippedNoEan: string[];
+        otherSupplier: string[];
+      };
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `tamda-objednavka-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      const parts = [`Tamda CSV: ${info.products} produktů z ${info.orders} objednávek.`];
+      if (info.otherSupplier.length) parts.push(`Jiný dodavatel (není v CSV): ${info.otherSupplier.join("; ")}.`);
+      if (info.skippedNoEan.length) parts.push(`Bez EAN (není v CSV): ${info.skippedNoEan.join("; ")}.`);
+      setTamdaInfo(parts.join(" "));
+    } catch {
+      setTamdaInfo("CSV se nepodařilo vytvořit.");
+    }
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <button
@@ -54,6 +93,14 @@ export function OrderBulkLabels() {
       >
         Vytisknout štítky{count > 0 ? ` (${count})` : ""}
       </button>
+      <button
+        type="button"
+        onClick={tamdaCsv}
+        disabled={count === 0}
+        className="rounded-sm border border-ink px-4 py-2 font-medium hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        CSV pro Tamdu{count > 0 ? ` (${count})` : ""}
+      </button>
       <button type="button" onClick={() => setAll(true)} className="rounded-sm border border-line px-3 py-2 hover:border-accent-2">
         Vybrat vše na stránce
       </button>
@@ -62,6 +109,7 @@ export function OrderBulkLabels() {
           Zrušit výběr
         </button>
       )}
+      {tamdaInfo && <span className="basis-full text-xs text-ink">{tamdaInfo}</span>}
       <span className="text-xs text-accent-2">Štítky všech vybraných objednávek (Zásilkovna, GLS, Balíkovna) se otevřou v jednom PDF.</span>
     </div>
   );
