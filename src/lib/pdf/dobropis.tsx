@@ -59,7 +59,7 @@ export function DobropisDocument({
       <Page size="A4" style={styles.page}>
         <Text style={styles.title}>{tr("Dobropis k faktuře")} {order.number}</Text>
         <Text style={styles.subtitle}>
-          {tr("Vystaveno")} {issuedAt.toLocaleDateString(locale === "sk" ? "sk-SK" : "cs-CZ")} · {tr("Důvod: vrácení objednávky zákazníkovi (stav „Vrácená“)")}
+          {tr("Vystaveno")} {issuedAt.toLocaleDateString(locale === "sk" ? "sk-SK" : "cs-CZ", { timeZone: "Europe/Prague" })} · {tr("Důvod: vrácení objednávky zákazníkovi (stav „Vrácená“)")}
         </Text>
 
         <View style={styles.row}>

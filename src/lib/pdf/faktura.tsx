@@ -60,7 +60,7 @@ export function FakturaDocument({
       <Page size="A4" style={styles.page}>
         <Text style={styles.title}>{tr("Faktura")} — {order.number}</Text>
         <Text style={styles.subtitle}>
-          {tr("Vystaveno")} {new Date(order.createdAt).toLocaleDateString(locale === "sk" ? "sk-SK" : "cs-CZ")}
+          {tr("Vystaveno")} {new Date(order.createdAt).toLocaleDateString(locale === "sk" ? "sk-SK" : "cs-CZ", { timeZone: "Europe/Prague" })}
         </Text>
 
         <View style={styles.row}>
