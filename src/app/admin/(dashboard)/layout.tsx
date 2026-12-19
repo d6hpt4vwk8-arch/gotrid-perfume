@@ -29,7 +29,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Sklad a dodavatelé",
     items: [
       { href: "/admin/vlastni-sklad", label: "Vlastní sklad" },
-      { href: "/admin/nakup-tamda", label: "Nákup Tamda" },
+      { href: "/admin/nakup-tamda", label: "Nákup zboží" },
       { href: "/admin/prijem-skladu", label: "Příjem na sklad" },
       { href: "/admin/hlidac-skladu", label: "Hlídání skladem" },
       { href: "/admin/sledovani-spv", label: "Sledování dodavatelů" },

@@ -243,6 +243,7 @@ export default async function ProductPage({
   // otherwise Merchant Center picks them up on its own from the page.
   const googleListable = isGoogleListable({
     code: product.code,
+    ean: product.ean,
     name: product.name,
     description: product.description,
     isDefective: product.isDefective,

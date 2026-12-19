@@ -1,5 +1,6 @@
 import type { FeedProduct } from "./get-feed-products";
-import { cdata, escapeXml, isValidEan } from "./xml";
+import { cdata, escapeXml, isValidEan, stripHtml } from "./xml";
+import { czkToEur } from "@/lib/format";
 import { SEO_URL } from "@/lib/site";
 
 /**
@@ -76,6 +77,50 @@ ${extraImages.map((img) => `      <g:additional_image_link>${escapeXml(img)}</g:
     <title>Gotrid Perfume</title>
     <link>${SEO_URL}</link>
     <description>Originální značková parfumerie, kosmetika a péče.</description>
+${items}
+  </channel>
+</rss>`;
+}
+
+
+/**
+ * Slovak counterpart for a separate Merchant Center source (feed label SK, language sk, EUR): Slovak title and
+ * description, EUR price from Settings.czkToEurRate, links to the /sk storefront. Only products that already have a
+ * Slovak name and description are listed. Shipping stays in the Merchant Center settings (SK in EUR), not in the feed.
+ */
+export function buildGoogleShoppingRssSk(products: FeedProduct[], czkPerEur: number): string {
+  const items = dedupeByGtin(products)
+    .filter((p) => p.nameSk && p.descriptionSk)
+    .map((p) => {
+      const url = `${SEO_URL}/sk/produkt/${p.slug}`;
+      const image = p.images[0] ? `${SEO_URL}${p.images[0]}` : null;
+      const extraImages = p.images.slice(1, 11).map((img) => `${SEO_URL}${img}`);
+      const category = googleProductCategory(p);
+      const priceEur = czkToEur(p.price, czkPerEur);
+      return `    <item>
+      <g:id>${escapeXml(p.code)}</g:id>
+      <title>${escapeXml(p.nameSk!)}</title>
+      <description>${cdata(stripHtml(p.descriptionSk!))}</description>
+      <link>${escapeXml(url)}</link>
+      ${image ? `<g:image_link>${escapeXml(image)}</g:image_link>` : ""}
+${extraImages.map((img) => `      <g:additional_image_link>${escapeXml(img)}</g:additional_image_link>`).join("\n")}
+      <g:availability>${p.stock > 0 ? "in stock" : "out of stock"}</g:availability>
+      <g:price>${priceEur.toFixed(2)} EUR</g:price>
+      <g:condition>new</g:condition>
+      ${p.brandName ? `<g:brand>${escapeXml(p.brandName)}</g:brand>` : ""}
+      ${p.ean && isValidEan(p.ean) ? `<g:gtin>${escapeXml(p.ean)}</g:gtin>` : ""}
+      ${category ? `<g:google_product_category>${escapeXml(category)}</g:google_product_category>` : ""}
+      <g:identifier_exists>${p.ean && isValidEan(p.ean) ? "true" : "false"}</g:identifier_exists>
+    </item>`;
+    })
+    .join("\n");
+
+  return `<?xml version="1.0"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>Gotrid Perfume</title>
+    <link>${SEO_URL}/sk</link>
+    <description>Originálna parfumeria, kozmetika a starostlivosť.</description>
 ${items}
   </channel>
 </rss>`;

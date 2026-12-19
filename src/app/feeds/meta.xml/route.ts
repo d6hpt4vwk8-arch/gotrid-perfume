@@ -3,6 +3,7 @@ import { getFeedProducts } from "@/lib/feeds/get-feed-products";
 import { isConditionFlagged } from "@/lib/feeds/condition-flagged";
 import { isPaidAdsEligibleExceptGoogle } from "@/lib/feeds/paid-ads-eligibility";
 import { isAdultRestricted, isHempRestricted } from "@/lib/feeds/google-exclusions";
+import { isRecalledEan } from "@/lib/feeds/recalled-eans";
 import { buildGoogleShoppingRss } from "@/lib/feeds/google-shopping-rss";
 
 // Rendered per-request rather than ISR-cached — see feeds/heureka.xml/route.ts
@@ -18,7 +19,7 @@ export async function GET() {
   // condition-flagged.ts and paid-ads-eligibility.ts's 2026-09-17 note.
   const products = allProducts.filter(
     (p) =>
-      !isConditionFlagged(p.name, p.isDefective) && isPaidAdsEligibleExceptGoogle(p.code, p.brandName) && !isHempRestricted(p.name, p.description) && !isAdultRestricted(p.name),
+      !isRecalledEan(p.ean) && !isConditionFlagged(p.name, p.isDefective) && isPaidAdsEligibleExceptGoogle(p.code, p.brandName) && !isHempRestricted(p.name, p.description) && !isAdultRestricted(p.name),
   );
   const xml = buildGoogleShoppingRss(products);
 

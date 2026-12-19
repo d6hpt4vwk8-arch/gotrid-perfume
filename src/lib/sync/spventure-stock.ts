@@ -29,6 +29,7 @@
 // stock untouched rather than guessing in either direction.
 import { prisma } from "@/lib/prisma";
 import { isConditionFlagged } from "@/lib/feeds/condition-flagged";
+import { isRecalledEan } from "@/lib/feeds/recalled-eans";
 import { logAdminActivity } from "@/lib/admin/activity-log";
 import { notifyStockAlerts } from "@/lib/stock-alerts";
 import { createSupplierLogRecorder, pruneSupplierLog } from "@/lib/sync/supplier-stock-log";
@@ -234,7 +235,7 @@ export async function syncSpVentureStock(dryRun = false, mode: SpVentureSyncMode
         ? product.visible
         : feedValue === 1
           ? false
-          : feedValue > 1 && product.stock <= 1 && !isConditionFlagged(product.name, product.isDefective)
+          : feedValue > 1 && product.stock <= 1 && !isConditionFlagged(product.name, product.isDefective) && !isRecalledEan(product.ean)
             ? true
             : product.visible;
 

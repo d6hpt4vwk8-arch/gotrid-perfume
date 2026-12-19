@@ -12,8 +12,10 @@ import { isValidEan } from "./xml";
  *
  * Wave 2 (2026-12-07, owner's "expand the feed"): the first wave went through Merchant Center with only the hemp
  * products disapproved, so the mass-market brand allowlist (pharmacy skincare, drugstore makeup and haircare, dental,
- * candles and home fragrance, K-beauty via SPV-) joins in. Still complete rows only. The rest of the Tamda drugstore
- * range (no allowlisted brand) is wave 3.
+ * candles and home fragrance, K-beauty via SPV-) joins in. Still complete rows only.
+ *
+ * Wave 3 (2026-12-17): the rest of the Tamda drugstore range. Barcodes named in EU Safety Gate alerts are kept out by
+ * isGoogleListable() (Merchant Center disapproved seven of them as recalled on 2026-12-16).
  */
 export function isGoogleStartWave(p: FeedProduct): boolean {
   if (!isGoogleListable(p)) return false;
@@ -21,7 +23,10 @@ export function isGoogleStartWave(p: FeedProduct): boolean {
   if (!p.ean || !isValidEan(p.ean)) return false;
   if (p.description.length < 80) return false;
   if (/zdarma|sleva|akce/i.test(p.name)) return false;
+  // Home medical tests are a healthcare category of their own at Google; two SKUs are not worth it.
+  if (/(těhotenský|ovulační) test/i.test(p.name)) return false;
   return (
+    p.code.startsWith("TDE-") ||
     p.code.startsWith("GVS-") ||
     p.code.startsWith("PAL-") ||
     ARABIC_PERFUME_BRANDS.has(p.brandName.toLowerCase()) ||

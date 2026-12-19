@@ -11,7 +11,7 @@ Goal: the owner (Pavlo, writes Russian/Ukrainian, wants short answers, no invent
 - Official mailbox only: **Zmail info@gotridperfume.cz** (not Resend, not the personal Gmail). The owner logs in himself; never type passwords. If Zmail shows the login page ("Vaše přihlášení je neplatné nebo vypršelo"), ask him to press PŘIHLÁSIT in the Claude-in-Chrome tab and wait for "зашел".
 - Never promise a ship/delivery date, refund or discount that is not backed by data you just checked (DB, GLS page, supplier mail). If a previous mail of ours promised something that was not kept, say so honestly in the draft instead of inventing an excuse.
 - Everything that is not in the AUTO list below goes to the owner as a draft. The owner's "отправляй" / "ok" is needed per batch. Approval for one item is not approval for others.
-- Czech for CZ customers, Slovak for SK (order `shippingCountry = SK` or Slovak text). Polite, short, "Dobrý den, paní/pane Příjmení," (use the surname from the order, check gender from the first name). Sign: `Pavlo Hrytsan, Gotrid Perfume s.r.o.`
+- Czech for CZ customers, Slovak for SK (order `shippingCountry = SK` or Slovak text). Polite, short, "Dobrý den, paní/pane Příjmení," (use the surname from the order, check gender from the first name). Sign: `Pavlo Hrytsan, Gotrid s.r.o.` (legal company name; "Gotrid Perfume" is only the shop brand)
 - Never send anything to suppliers, banks, Seznam, Heureka, landlord etc. without explicit ok. Marketing mail (Glami, Ieva, Rasasi, Obalove-Materialy, video ads...) is ignored.
 
 ## 1. Read the inbox

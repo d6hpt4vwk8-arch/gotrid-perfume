@@ -1,5 +1,6 @@
 import { isConditionFlagged } from "./condition-flagged";
 import { isPaidAdsEligible } from "./paid-ads-eligibility";
+import { isRecalledEan } from "./recalled-eans";
 
 // Google/Meta-only exclusions on top of isPaidAdsEligible — these items
 // stay eligible for Heureka/Zboží (a semi-clearance/dupe click there is
@@ -74,6 +75,7 @@ export function isLuxuryOrNiche(brandName: string | null, name: string): boolean
 // either. The page itself stays visible and buyable for customers.
 export function isGoogleListable(p: {
   code: string;
+  ean: string | null;
   name: string;
   description?: string | null;
   isDefective: boolean;
@@ -82,6 +84,7 @@ export function isGoogleListable(p: {
   isOnClearance: boolean;
 }): boolean {
   return (
+    !isRecalledEan(p.ean) &&
     !isConditionFlagged(p.name, p.isDefective) &&
     isPaidAdsEligible(p.code, p.brandName) &&
     !isExcludedFromGoogleAds(p) &&

@@ -1,13 +1,12 @@
 import { prisma } from "@/lib/prisma";
+import { SUPPLIERS, type SupplierKey } from "@/lib/purchasing/suppliers";
 
 /**
- * Orders that still need goods from Tamda Express (code prefix TDE-): paid or in-processing orders, plus
+ * Orders that still need goods from one supplier (see suppliers.ts for the code prefixes): paid or in-processing orders, plus
  * cash-on-delivery orders that are still NEW, without a tracking number. Per order, the lines Tamda has to supply:
- * quantity minus what was taken from our own stock, skipping lines already marked as ordered. The owner picks orders
- * on /admin/nakup-tamda and gets one CSV for exactly those.
+ * quantity minus what was taken from our own stock, skipping lines already marked as ordered. A TDE- product sold from a
+ * second supplier (stockFallback) belongs to that supplier. The owner picks orders on /admin/nakup-tamda.
  */
-
-export const TAMDA_FREE_SHIPPING_FROM = 5000;
 
 export interface TamdaOrderLine {
   itemId: string;
@@ -17,7 +16,7 @@ export interface TamdaOrderLine {
   qty: number;
   /** Tamda's minimum order quantity for this product (null = none known / 1). */
   minQty: number | null;
-  /** Cost per unit incl. VAT (purchasePrice ex VAT x vat) — Tamda's price list shows prices with VAT. */
+  /** Cost per unit, with or without VAT as the supplier shows it (SUPPLIERS[key].pricesWithVat). */
   unitCost: number;
   warnings: string[];
 }
@@ -34,7 +33,10 @@ export interface TamdaOrder {
   otherSupplierLines: number;
 }
 
-export async function getTamdaOrders(only?: string[]): Promise<TamdaOrder[]> {
+export const getTamdaOrders = (only?: string[]) => getSupplierOrders("tamda", only);
+
+export async function getSupplierOrders(key: SupplierKey, only?: string[]): Promise<TamdaOrder[]> {
+  const supplier = SUPPLIERS[key];
   const orders = await prisma.order.findMany({
     where: {
       ...(only ? { number: { in: only } } : {}),
@@ -70,8 +72,9 @@ export async function getTamdaOrders(only?: string[]): Promise<TamdaOrder[]> {
       const p = it.product;
       const need = it.qty - Math.min(it.ownStockTaken, it.qty);
       if (!p || need <= 0) continue;
-      // Tamda is out and the product is sold from a second supplier: it must not go into the Tamda CSV.
-      if (!p.code.startsWith("TDE-") || p.stockFallback) {
+      // A product whose main supplier is out is ordered from the fallback supplier, not by its code prefix.
+      const mine = p.stockFallback ? p.stockFallback === supplier.fallback : p.code.startsWith(supplier.prefix);
+      if (!mine) {
         if (!it.purchasedAt) other++;
         continue;
       }
@@ -79,6 +82,9 @@ export async function getTamdaOrders(only?: string[]): Promise<TamdaOrder[]> {
       const warnings: string[] = [];
       if (!p.ean) warnings.push("chybí EAN, nejde do CSV");
       if (Number(p.purchasePrice) <= 0) warnings.push("není nákupní cena");
+      // purchasePrice of a fallback product is still Tamda's; the second supplier is estimated at +10 % (as in fallback-stock).
+      const cost = Number(p.purchasePrice) * (p.stockFallback ? 1.1 : 1);
+      if (p.stockFallback) warnings.push("cena je odhad");
       lines.push({
         itemId: it.id,
         productId: p.id,
@@ -86,7 +92,7 @@ export async function getTamdaOrders(only?: string[]): Promise<TamdaOrder[]> {
         name: p.name,
         qty: need,
         minQty: p.supplierMinQty,
-        unitCost: Math.round(Number(p.purchasePrice) * (1 + p.vatRate / 100) * 100) / 100,
+        unitCost: Math.round(cost * (supplier.pricesWithVat ? 1 + p.vatRate / 100 : 1) * 100) / 100,
         warnings,
       });
     }

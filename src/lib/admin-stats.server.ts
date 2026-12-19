@@ -3,7 +3,7 @@ import { getSettings, type ShopSettings } from "@/lib/settings.server";
 import { getShippingCost } from "@/lib/shipping";
 import { purchaseCost, unitCost } from "@/lib/cost-of-goods";
 import { getPaymentFee } from "@/lib/payment-fee";
-import { rentForDay } from "@/lib/fixed-costs";
+import { fixedCostsForDay } from "@/lib/fixed-costs";
 
 // Same definition of "an order that counts" as the dashboard's daily figures: confirmed orders, plus COD / bank-transfer
 // orders from the moment they are placed (they sit in NEW until shipped/paid). Unconfirmed card orders stay out.
@@ -90,8 +90,8 @@ export function orderNetProfit(order: ProfitOrderRow, settings: ShopSettings): n
 
 /**
  * Per-Prague-day revenue / profit / order count for [fromDay, toDay] inclusive; every day present (zeros included).
- * Profit here is the orders' net profit minus that day's share of the office rent (see fixed-costs.ts), so a day
- * without orders is negative and a full month carries exactly one rent.
+ * Profit here is the orders' net profit minus that day's share of the fixed costs (office rent, ads, subscriptions; see fixed-costs.ts), so a day
+ * without orders is negative and a full month carries exactly one month of fixed costs.
  */
 export async function getDailySeries(fromDay: string, toDay: string): Promise<DayPoint[]> {
   const settings = await getSettings();
@@ -118,7 +118,7 @@ export async function getDailySeries(fromDay: string, toDay: string): Promise<Da
     p.profit += orderNetProfit(o as ProfitOrderRow, settings);
     p.orders += 1;
   }
-  for (const p of byDay.values()) p.profit -= rentForDay(p.day);
+  for (const p of byDay.values()) p.profit -= fixedCostsForDay(p.day);
   return [...byDay.values()];
 }
 

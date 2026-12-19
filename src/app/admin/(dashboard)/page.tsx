@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/format";
 import { DailyChart, type ChartMetric } from "@/components/admin/daily-chart";
 import { getMonthlyGoal } from "@/lib/admin-goals";
-import { monthlyRent } from "@/lib/fixed-costs";
+import { CORPORATE_TAX_RATE, estimatedCorporateTax, monthlyAds, monthlyOverhead, monthlyRent } from "@/lib/fixed-costs";
 import { getCarrierVolumes } from "@/lib/admin-carrier-volume";
 import {
   addDays,
@@ -204,6 +204,9 @@ export default async function AdminDashboardPage({
           <div className="text-sm text-accent-2">Tento měsíc (od 1. do dneška)</div>
           <div className="text-2xl font-bold text-ink">{formatPrice(monthRevenue)}</div>
           <div className={`text-sm font-medium ${monthProfit >= 0 ? "text-ok" : "text-red-600"}`}>zisk {formatPrice(monthProfit)}</div>
+          <div className="text-xs text-accent-2">
+            po dani {Math.round(CORPORATE_TAX_RATE * 100)} % ≈ {formatPrice(monthProfit - estimatedCorporateTax(monthProfit))} (daň ≈ {formatPrice(estimatedCorporateTax(monthProfit))})
+          </div>
           <div className="mt-1 flex flex-col text-xs text-accent-2">
             <span>{monthOrders} objednávek · tempo: zisk ≈ {formatPrice(projectedProfit)} za měsíc</span>
             <Delta now={monthProfit} before={sum(prevMonthSamePeriod, "profit")} suffix="zisk oproti stejnému období minulého měsíce" />
@@ -233,8 +236,9 @@ export default async function AdminDashboardPage({
       </div>
 
       <p className="-mt-3 text-xs text-accent-2">
-        Zisk na této stránce = po odečtení zboží, dopravy, poplatků za platby a nájmu kanceláře ({formatPrice(monthlyRent(monthKey))} měsíčně,
-        rozpočítaný po dnech). Reklama odečtena není. Zisk na detailu objednávky je bez nájmu.
+        Zisk na této stránce = po odečtení zboží, dopravy, poplatků za platby, nájmu kanceláře ({formatPrice(monthlyRent(monthKey))}), reklamy
+        ({formatPrice(monthlyAds(monthKey))}) a předplatných ({formatPrice(monthlyOverhead(monthKey))}), vše měsíčně a rozpočítané po dnech. Reklama a
+        předplatné jsou odhad z výpisů (viz fixed-costs.ts); účetní a bankovní poplatky zatím chybí. Odhad daně = 19 % z kladného zisku za měsíc, jen orientačně. Zisk na detailu objednávky je bez nájmu.
       </p>
 
       {/* Carrier volume tiers: parcels in the rolling 30 days vs the 300-parcel goal */}

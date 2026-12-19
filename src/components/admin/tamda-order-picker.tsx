@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { markTamdaOrdered } from "@/lib/admin/actions/purchasing";
+import { markSupplierOrdered } from "@/lib/admin/actions/purchasing";
+import { SUPPLIERS, type SupplierKey } from "@/lib/purchasing/suppliers";
 
 export interface PickerLine {
   itemId: string;
@@ -23,35 +24,41 @@ export interface PickerOrder {
   otherSupplierLines: number;
 }
 
-const FREE_SHIPPING_FROM = 5000;
 const money = (n: number) => `${Math.round(n).toLocaleString("cs-CZ")} Kč`;
 
-export function TamdaOrderPicker({ orders }: { orders: PickerOrder[] }) {
+export function SupplierOrderPicker({ supplier, orders }: { supplier: SupplierKey; orders: PickerOrder[] }) {
+  const { label, minOrder, freeShippingFrom, pricesWithVat } = SUPPLIERS[supplier];
+  const vat = pricesWithVat ? "s DPH" : "bez DPH";
+  const [copied, setCopied] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, start] = useTransition();
 
   const chosen = useMemo(() => orders.filter((o) => selected.has(o.number)), [orders, selected]);
   const summary = useMemo(() => {
-    const byProduct = new Map<string, { name: string; qty: number; minQty: number | null; unitCost: number; hasEan: boolean }>();
+    const byProduct = new Map<string, { ean: string | null; name: string; qty: number; minQty: number | null; unitCost: number }>();
     for (const o of chosen)
       for (const l of o.lines) {
         const cur = byProduct.get(l.productId);
         if (cur) cur.qty += l.qty;
-        else byProduct.set(l.productId, { name: l.name, qty: l.qty, minQty: l.minQty, unitCost: l.unitCost, hasEan: Boolean(l.ean) });
+        else byProduct.set(l.productId, { name: l.name, qty: l.qty, minQty: l.minQty, unitCost: l.unitCost, ean: l.ean });
       }
     let units = 0;
     let total = 0;
     let noEan = 0;
+    let surplusCost = 0;
+    const list: string[] = [];
     const raised: { name: string; qty: number; min: number; surplus: number }[] = [];
     for (const v of byProduct.values()) {
-      // Tamda raises a quantity below its minimum to the minimum — the CSV already carries that value.
+      // The supplier raises a quantity below its minimum to the minimum — the CSV and the copied list carry that value.
       const orderQty = Math.max(v.qty, v.minQty ?? 1);
       units += orderQty;
       total += orderQty * v.unitCost;
-      if (!v.hasEan) noEan++;
+      if (!v.ean) noEan++;
+      surplusCost += (orderQty - v.qty) * v.unitCost;
+      list.push(`${v.ean ?? "bez EAN"};${orderQty};${v.name}`);
       if (orderQty > v.qty) raised.push({ name: v.name, qty: v.qty, min: orderQty, surplus: orderQty - v.qty });
     }
-    return { products: byProduct.size, units, total, noEan, raised };
+    return { products: byProduct.size, units, total, noEan, raised, surplusCost, list: list.join("\n") };
   }, [chosen]);
 
   const toggle = (n: string) =>
@@ -62,14 +69,15 @@ export function TamdaOrderPicker({ orders }: { orders: PickerOrder[] }) {
       return next;
     });
   const csvHref = `/api/admin/nakup-tamda/csv?orders=${encodeURIComponent([...selected].join(","))}`;
-  const pct = Math.min(100, Math.round((summary.total / FREE_SHIPPING_FROM) * 100));
+  const goal = freeShippingFrom ?? minOrder ?? 0;
+  const pct = goal ? Math.min(100, Math.round((summary.total / goal) * 100)) : 0;
 
   return (
     <div className="flex flex-col gap-4">
       <section className="sticky top-0 z-10 flex flex-col gap-2 rounded-sm border border-line bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="text-lg font-semibold text-ink">
-            {chosen.length} objednávek · {summary.products} produktů · {summary.units} ks · {money(summary.total)} s DPH
+            {chosen.length} objednávek · {summary.products} produktů · {summary.units} ks · {money(summary.total)} {vat}
           </div>
           <div className="flex gap-3 text-xs">
             <button type="button" className="underline" onClick={() => setSelected(new Set(orders.map((o) => o.number)))}>
@@ -85,12 +93,19 @@ export function TamdaOrderPicker({ orders }: { orders: PickerOrder[] }) {
             <div className="h-full bg-ink" style={{ width: `${pct}%` }} />
           </div>
           <div className="mt-1 text-xs text-accent-2">
-            {summary.total >= FREE_SHIPPING_FROM ? `Nad ${money(FREE_SHIPPING_FROM)}: doprava zdarma.` : `Do dopravy zdarma zbývá ${money(FREE_SHIPPING_FROM - summary.total)}.`}
+            {minOrder !== null && (summary.total >= minOrder ? `Minimum ${money(minOrder)} splněno. ` : `Do minimální objednávky ${money(minOrder)} zbývá ${money(minOrder - summary.total)}. `)}
+            {freeShippingFrom === null
+              ? "Hranice dopravy zdarma zatím není ověřená."
+              : summary.total >= freeShippingFrom
+                ? `Nad ${money(freeShippingFrom)}: doprava zdarma.`
+                : `Do dopravy zdarma zbývá ${money(freeShippingFrom - summary.total)}.`}
           </div>
         </div>
         {summary.raised.length > 0 && (
           <div className="rounded-sm border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
-            <div className="font-medium">Tamda má minimum: objedná se víc, než kolik je v objednávkách</div>
+            <div className="font-medium">
+              {label} má minimum: objedná se víc, než kolik je v objednávkách (navíc za {money(summary.surplusCost)})
+            </div>
             <ul className="mt-1 list-disc pl-5 text-xs">
               {summary.raised.map((r) => (
                 <li key={r.name}>
@@ -100,9 +115,26 @@ export function TamdaOrderPicker({ orders }: { orders: PickerOrder[] }) {
             </ul>
           </div>
         )}
-        {summary.noEan > 0 && <p className="text-sm text-amber-800">{summary.noEan} produktů nemá EAN a v CSV nebudou, objednejte je ručně.</p>}
+        {summary.noEan > 0 && <p className="text-sm text-amber-800">{summary.noEan} produktů nemá EAN, objednejte je ručně.</p>}
         <div className="flex flex-wrap items-center gap-3">
-          {chosen.length > 0 ? (
+          {supplier !== "tamda" ? (
+            <button
+              type="button"
+              disabled={chosen.length === 0}
+              className="rounded-sm bg-ink px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:bg-neutral-200 disabled:text-neutral-500"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(summary.list);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                } catch {
+                  window.prompt("Zkopírujte seznam:", summary.list);
+                }
+              }}
+            >
+              {copied ? "Zkopírováno" : "Kopírovat seznam (EAN;ks;název)"}
+            </button>
+          ) : chosen.length > 0 ? (
             <a href={csvHref} className="rounded-sm bg-ink px-4 py-1.5 text-sm font-medium text-white hover:opacity-90">
               Vytvořit CSV pro vybrané
             </a>
@@ -114,9 +146,9 @@ export function TamdaOrderPicker({ orders }: { orders: PickerOrder[] }) {
             disabled={chosen.length === 0 || pending}
             className="rounded-sm border border-ink px-4 py-1.5 text-sm font-medium text-ink disabled:opacity-40"
             onClick={() => {
-              if (!window.confirm(`Označit ${chosen.length} objednávek jako objednané u Tamdy? Zmizí ze seznamu.`)) return;
+              if (!window.confirm(`Označit ${chosen.length} objednávek jako objednané (${label})? Zmizí ze seznamu.`)) return;
               start(async () => {
-                await markTamdaOrdered([...selected]);
+                await markSupplierOrdered(supplier, [...selected]);
                 setSelected(new Set());
               });
             }}
