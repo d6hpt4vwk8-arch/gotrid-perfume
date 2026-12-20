@@ -14,7 +14,7 @@ function randomEventId(): string {
 }
 
 async function relayToCapi(
-  eventName: "ViewContent" | "AddToCart",
+  eventName: "ViewContent" | "AddToCart" | "InitiateCheckout",
   eventId: string,
   customData: Record<string, unknown>,
 ) {
@@ -35,7 +35,7 @@ async function relayToCapi(
 }
 
 /** Fires a Pixel + server CAPI event pair sharing one event_id for Meta's deduplication. */
-function trackEvent(eventName: "ViewContent" | "AddToCart", customData: Record<string, unknown>) {
+function trackEvent(eventName: "ViewContent" | "AddToCart" | "InitiateCheckout", customData: Record<string, unknown>) {
   const eventId = randomEventId();
   window.fbq?.("track", eventName, customData, { eventID: eventId });
   void relayToCapi(eventName, eventId, customData);
@@ -109,4 +109,13 @@ export function trackAddToCart(product: { code: string; name: string; price: num
     value: product.price * product.qty,
   });
   trackSem("AddToCart", product, product.qty);
+}
+
+/** Meta InitiateCheckout (Pixel + CAPI pair): the checkout page was opened with a non-empty cart. */
+export function trackInitiateCheckout(cart: { value: number; numItems: number }) {
+  trackEvent("InitiateCheckout", {
+    currency: "CZK",
+    value: cart.value,
+    num_items: cart.numItems,
+  });
 }

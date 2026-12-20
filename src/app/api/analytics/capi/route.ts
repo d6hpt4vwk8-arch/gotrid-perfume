@@ -23,7 +23,7 @@ const customDataSchema = z
   .strict();
 
 const bodySchema = z.object({
-  eventName: z.enum(["ViewContent", "AddToCart"]),
+  eventName: z.enum(["ViewContent", "AddToCart", "InitiateCheckout"]),
   eventId: z.string().min(1).max(200),
   eventSourceUrl: z.string().url(),
   customData: customDataSchema.optional(),
@@ -55,6 +55,8 @@ export async function POST(req: NextRequest) {
     user: {
       clientIp: ip !== "unknown" ? ip : undefined,
       userAgent: req.headers.get("user-agent") ?? undefined,
+      fbp: req.cookies.get("_fbp")?.value,
+      fbc: req.cookies.get("_fbc")?.value,
     },
     customData,
   });

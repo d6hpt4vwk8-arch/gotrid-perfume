@@ -226,6 +226,8 @@ export async function POST(req: NextRequest) {
         email: order.email,
         clientIp: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
         userAgent: req.headers.get("user-agent") ?? undefined,
+        fbp: req.cookies.get("_fbp")?.value,
+        fbc: req.cookies.get("_fbc")?.value,
       },
       customData: {
         currency: "CZK",

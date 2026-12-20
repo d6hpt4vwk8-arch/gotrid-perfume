@@ -15,10 +15,13 @@ export interface MetaCapiUserData {
   email?: string;
   clientIp?: string;
   userAgent?: string;
+  /** Meta browser cookies (_fbp / _fbc): they make server events match the Pixel's browser much better than email/IP alone. */
+  fbp?: string;
+  fbc?: string;
 }
 
 export interface MetaCapiEvent {
-  eventName: "ViewContent" | "AddToCart" | "Purchase";
+  eventName: "ViewContent" | "AddToCart" | "InitiateCheckout" | "Purchase";
   eventId: string;
   eventSourceUrl: string;
   user: MetaCapiUserData;
@@ -49,6 +52,8 @@ export async function sendMetaCapiEvent(event: MetaCapiEvent): Promise<void> {
           ...(event.user.email && { em: [sha256(event.user.email)] }),
           ...(event.user.clientIp && { client_ip_address: event.user.clientIp }),
           ...(event.user.userAgent && { client_user_agent: event.user.userAgent }),
+          ...(event.user.fbp && { fbp: event.user.fbp }),
+          ...(event.user.fbc && { fbc: event.user.fbc }),
         },
         custom_data: event.customData ?? {},
       },
