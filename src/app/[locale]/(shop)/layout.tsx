@@ -8,6 +8,7 @@ import { AttributionTracker } from "@/components/attribution-tracker";
 import { SklikPixel } from "@/components/sklik-pixel";
 import { SemPixel } from "@/components/sem-pixel";
 import { GlamiPixel } from "@/components/glami-pixel";
+import { SrovnamePixel } from "@/components/srovname-pixel";
 import { Clarity } from "@/components/clarity";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { HeurekaCertificateWidget } from "@/components/heureka-certificate-widget";
@@ -89,6 +90,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <SklikPixel />
         <SemPixel />
         <GlamiPixel country={isSk ? "sk" : "cz"} czkPerEur={settings.czkToEurRate} />
+        {!isSk && <SrovnamePixel />}
         <Clarity />
         <GoogleAnalytics />
         {/* Heureka.cz certificate — meaningless on the Slovak storefront (Heureka.sk has its own). */}

@@ -1,8 +1,9 @@
 // Small trust pills for cosmetics (owner 2026-10-09, modelled on Kosco / Cosibella /
-// K-Sisters): Bestseller = sold at least once (for a young shop even one sale is a
-// signal), Vegan / Cruelty-free only where the brand or retailer states it about
-// the product itself (see Product.isVegan / isCrueltyFree).
-export const BESTSELLER_MIN_SALES = 1;
+// K-Sisters): Bestseller = sold at least twice (owner 2026-12-19: with a threshold of 1
+// the pill was on too many cards and hurt more than it helped), Vegan / Cruelty-free
+// only where the brand or retailer states it about the product itself (see
+// Product.isVegan / isCrueltyFree).
+export const BESTSELLER_MIN_SALES = 2;
 
 export function isBestseller(salesCount?: number | null): boolean {
   return (salesCount ?? 0) >= BESTSELLER_MIN_SALES;

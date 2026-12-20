@@ -10,6 +10,7 @@ import { SklikConversion } from "@/components/sklik-conversion";
 import { SemPurchase } from "@/components/sem-purchase";
 import { HeurekaConversion } from "@/components/heureka-conversion";
 import { GlamiConversion } from "@/components/glami-conversion";
+import { SrovnameConversion } from "@/components/srovname-conversion";
 import { PAYMENT_LABELS, PERSONAL_PICKUP_ADDRESS, SHIPPING_LABELS } from "@/lib/shipping";
 import { ShippingIcon } from "@/components/shipping-icons";
 import { ORDER_STATUS_LABELS, canDownloadInvoice } from "@/lib/orders/status-labels";
@@ -144,6 +145,21 @@ export default async function OrderConfirmationPage({
         createdAt={order.createdAt.toISOString()}
         country={order.shippingCountry === "SK" ? "sk" : "cz"}
       />
+      {order.shippingCountry !== "SK" && (
+        <SrovnameConversion
+          orderId={order.number}
+          value={sklikConversionValue}
+          items={order.items
+            .filter((item) => Number(item.unitPrice) > 0)
+            .map((item) => ({
+              id: item.product?.code ?? item.ean ?? item.name,
+              name: item.name,
+              quantity: item.qty,
+              price: Number(item.unitPrice),
+            }))}
+          createdAt={order.createdAt.toISOString()}
+        />
+      )}
       <h1 className="text-2xl font-bold text-ink">{tr("Děkujeme za objednávku!")}</h1>
       <p className="text-ink/70">
         {tr("Číslo objednávky")} <strong className="text-ink">{order.number}</strong>. {tr("Potvrzení jsme poslali na")} {order.email}.
