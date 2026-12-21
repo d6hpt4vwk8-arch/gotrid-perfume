@@ -479,6 +479,11 @@ export function OchranaUdajovSk({ seller }: { seller: SellerIdentity }) {
         marketing. Používanie analytických a marketingových cookies (Meta Pixel) je založené na
         súhlase udelenom prostredníctvom cookie lišty a možno ho kedykoľvek odvolať.
       </p>
+      <p>
+        So súhlasom s analytickými cookies používame službu Google Analytics (Google Ireland Limited). Po dokončení
+        objednávky jej odovzdávame číslo objednávky, sumu, cenu dopravy a objednaný tovar, nie meno, e-mail ani
+        adresu.
+      </p>
 
       <h2>IX. Záverečné ustanovenia</h2>
       <p>

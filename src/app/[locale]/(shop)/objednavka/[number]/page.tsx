@@ -12,6 +12,7 @@ import { HeurekaConversion } from "@/components/heureka-conversion";
 import { GlamiConversion } from "@/components/glami-conversion";
 import { SrovnameConversion } from "@/components/srovname-conversion";
 import { GoogleReviewsOptIn } from "@/components/google-reviews-optin";
+import { GaPurchase } from "@/components/google-analytics";
 import { isValidEan } from "@/lib/feeds/xml";
 import { estimateDeliveryDate } from "@/lib/delivery-estimate";
 import { PAYMENT_LABELS, PERSONAL_PICKUP_ADDRESS, SHIPPING_LABELS } from "@/lib/shipping";
@@ -109,10 +110,33 @@ export default async function OrderConfirmationPage({
   const heurekaItemsTotal = order.items.reduce((sum, item) => sum + Number(item.unitPrice) * item.qty, 0);
   const heurekaItemsTotalEur = order.items.reduce((sum, item) => sum + toEur(Number(item.unitPrice)) * item.qty, 0);
 
+  // GA4 purchase: Slovak orders in EUR, value = bought items after discount (shipping reported separately).
+  const gaAmount = (czk: number) => (order.shippingCountry === "SK" ? toEur(czk) : czk);
+  const gaItems = order.items
+    .filter((item) => Number(item.unitPrice) > 0)
+    .map((item) => ({
+      item_id: item.product?.code ?? item.ean ?? item.name,
+      item_name: item.name,
+      price: gaAmount(Number(item.unitPrice)),
+      quantity: item.qty,
+    }));
+  const gaValue =
+    Math.round(
+      Math.max(0, gaItems.reduce((sum, i) => sum + i.price * i.quantity, 0) - gaAmount(Number(order.discountAmount))) * 100,
+    ) / 100;
+
   return (
     <main className="mx-auto flex max-w-2xl flex-1 flex-col gap-6 px-4 py-10">
       <SklikConversion orderId={order.number} value={sklikConversionValue} />
       <SemPurchase data={semPurchase} />
+      <GaPurchase
+        orderId={order.number}
+        value={gaValue}
+        shipping={gaAmount(Number(order.shippingPrice))}
+        currency={order.shippingCountry === "SK" ? "EUR" : "CZK"}
+        items={gaItems}
+        createdAt={order.createdAt.toISOString()}
+      />
       {/* Heureka.cz and Heureka.sk are separate shops with their own SDK host and key: a Slovak order is reported to
           Heureka.sk in EUR and never to Heureka.cz (it would be counted as a Czech sale and skew its stats). */}
       {order.shippingCountry === "SK" ? (

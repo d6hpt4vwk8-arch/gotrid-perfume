@@ -122,6 +122,11 @@ export default async function OchranaOsobnichUdajuPage() {
         marketing. Používání analytických a marketingových cookies (Meta Pixel) je založeno na
         souhlasu uděleném prostřednictvím cookie lišty a lze jej kdykoliv odvolat.
       </p>
+      <p>
+        Se souhlasem s analytickými cookies používáme službu Google Analytics (Google Ireland Limited). Po dokončení
+        objednávky jí předáváme číslo objednávky, částku, cenu dopravy a objednané zboží, nikoli jméno, e-mail ani
+        adresu.
+      </p>
 
       <h2>IX. Závěrečná ustanovení</h2>
       <p>
