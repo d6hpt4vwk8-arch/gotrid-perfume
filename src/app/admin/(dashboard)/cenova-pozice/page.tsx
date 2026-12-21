@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminPager } from "@/components/admin/admin-pager";
 import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/format";
 import { PriceCompetitionUploadForm } from "@/components/admin/price-competition-upload-form";
@@ -211,25 +212,12 @@ export default async function AdminPriceCompetitionPage({
         </table>
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex justify-center gap-2">
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-            <Link
-              key={p}
-              href={`/admin/cenova-pozice?${new URLSearchParams({
-                importId: selectedImport.id,
-                ...(query ? { q: query } : {}),
-                page: String(p),
-              })}`}
-              className={`rounded px-3 py-1 text-sm ${
-                p === page ? "bg-ink text-white" : "border border-line"
-              }`}
-            >
-              {p}
-            </Link>
-          ))}
-        </div>
-      )}
+      <AdminPager
+        basePath="/admin/cenova-pozice"
+        params={{ importId: selectedImport.id, ...(query ? { q: query } : {}) }}
+        page={page}
+        totalPages={totalPages}
+      />
     </div>
   );
 }

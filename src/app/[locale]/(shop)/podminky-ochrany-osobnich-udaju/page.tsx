@@ -85,6 +85,11 @@ export default async function OchranaOsobnichUdajuPage() {
         <li>zajišťující marketingové služby.</li>
       </ul>
       <p>
+        Udělíte-li souhlas s marketingovými cookies, po objednávce se zobrazí nabídka programu Google Zákaznické
+        recenze (Google Ireland Limited). Službě Google se předá e-mail, číslo objednávky, země a předpokládané datum
+        doručení a kódy zboží (EAN). Dotazník vám Google pošle jen tehdy, pokud s ním v nabídce výslovně souhlasíte.
+      </p>
+      <p>
         Správce má v úmyslu předat osobní údaje do třetí země (mimo EU) — příjemci ve třetích
         zemích jsou poskytovatelé mailingových a cloudových služeb.
       </p>

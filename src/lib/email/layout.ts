@@ -99,7 +99,7 @@ export function emailHelpCard(ctx: MailContext = CS_MAIL): string {
         <td style="background:${PAGE_BG};border-radius:6px;padding:20px 24px;">
           <p style="margin:0 0 6px;font-size:14px;font-weight:700;color:${INK};">${tr("Můžeme vám s něčím pomoct?")}</p>
           <p style="margin:0;font-size:13px;color:${MUTED};">
-            ${CONTACT.phone} · <a href="mailto:${CONTACT.email}" style="color:${INK};">${CONTACT.email}</a><br>${tr(CONTACT.supportHours)}
+            <a href="mailto:${CONTACT.email}" style="color:${INK};">${CONTACT.email}</a><br>${tr(CONTACT.supportHours)}
           </p>
         </td>
       </tr>
@@ -141,7 +141,7 @@ function inlineProseStyles(html: string): string {
 
 export function renderEmailLayout(
   innerHtml: string,
-  opts?: { preheader?: string; footerNote?: string; ctx?: MailContext; hidePhone?: boolean },
+  opts?: { preheader?: string; footerNote?: string; ctx?: MailContext },
 ): string {
   const seller = currentSeller();
   const ctx = opts?.ctx ?? CS_MAIL;
@@ -180,7 +180,7 @@ ${opts?.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opaci
         <tr>
           <td style="border-top:1px solid ${LINE};padding:24px 20px;">
             <p style="font-size:13px;line-height:19px;color:${MUTED};margin:0 0 8px;-webkit-text-size-adjust:100%;text-size-adjust:100%;">
-              ${opts?.hidePhone ? "" : `${CONTACT.phone} · `}<a href="mailto:${CONTACT.email}" style="color:${MUTED};">${CONTACT.email}</a> · ${ctx.tr(CONTACT.supportHours)}
+              <a href="mailto:${CONTACT.email}" style="color:${MUTED};">${CONTACT.email}</a> · ${ctx.tr(CONTACT.supportHours)}
             </p>
             <p style="font-size:12px;line-height:18px;color:${MUTED};margin:0;-webkit-text-size-adjust:100%;text-size-adjust:100%;">${sellerLine(seller)}</p>
             ${opts?.footerNote ? `<p style="font-size:12px;line-height:18px;color:${MUTED};margin:8px 0 0;-webkit-text-size-adjust:100%;text-size-adjust:100%;">${opts.footerNote}</p>` : ""}

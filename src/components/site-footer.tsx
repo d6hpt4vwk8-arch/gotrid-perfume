@@ -143,7 +143,9 @@ export async function SiteFooter() {
               {CONTACT.email}
             </a>
             <br />
-            {CONTACT.phone}
+            <span className="text-xs text-white/50">
+              {tr("Telefon")} {CONTACT.phone} ({tr(CONTACT.phoneHours)}) — {tr("pro rychlejší vyřízení pište na e-mail")}
+            </span>
           </p>
         </div>
         <div>

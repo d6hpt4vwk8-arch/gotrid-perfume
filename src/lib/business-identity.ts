@@ -81,6 +81,8 @@ export const CONTACT = {
   phone: "+420 735 583 527",
   website: "https://www.gotridperfume.cz/",
   supportHours: "Po–Pá 9:00–18:00",
+  /** Phone is answered only in this window; customers are steered to e-mail (owner's call, 2026-12-21). */
+  phoneHours: "Po–Pá 11:00–18:00",
 } as const;
 
 /** The entity that made the contract on `date` — use this for invoices and any per-order document. */

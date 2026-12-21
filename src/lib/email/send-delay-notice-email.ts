@@ -39,8 +39,6 @@ export async function renderDelayNoticeHtml(order: Order): Promise<string> {
   return renderEmailLayout(inner, {
     preheader: tr("Objednávka {number}: dáváme vám vědět, že odeslání potrvá o něco déle.", { number: order.number }),
     ctx,
-    // Customers are pointed to e-mail only (owner's call, 2026-11-08): no phone number in this mail, footer included.
-    hidePhone: true,
   });
 }
 

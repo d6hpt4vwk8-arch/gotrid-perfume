@@ -11,6 +11,9 @@ import { SemPurchase } from "@/components/sem-purchase";
 import { HeurekaConversion } from "@/components/heureka-conversion";
 import { GlamiConversion } from "@/components/glami-conversion";
 import { SrovnameConversion } from "@/components/srovname-conversion";
+import { GoogleReviewsOptIn } from "@/components/google-reviews-optin";
+import { isValidEan } from "@/lib/feeds/xml";
+import { estimateDeliveryDate } from "@/lib/delivery-estimate";
 import { PAYMENT_LABELS, PERSONAL_PICKUP_ADDRESS, SHIPPING_LABELS } from "@/lib/shipping";
 import { ShippingIcon } from "@/components/shipping-icons";
 import { ORDER_STATUS_LABELS, canDownloadInvoice } from "@/lib/orders/status-labels";
@@ -160,6 +163,16 @@ export default async function OrderConfirmationPage({
           createdAt={order.createdAt.toISOString()}
         />
       )}
+      {/* Survey date = the latest delivery we declare in Merchant Center (handling 0–1 + transit CZ 1–3 / SK 2–4
+          business days), owner's choice 2026-12-21. */}
+      <GoogleReviewsOptIn
+        orderId={order.number}
+        email={order.email}
+        country={order.shippingCountry}
+        deliveryDate={estimateDeliveryDate(order.shippingCountry === "SK" ? 5 : 4, order.createdAt).toISOString().slice(0, 10)}
+        gtins={order.items.map((item) => item.ean?.replace(/\D/g, "") ?? "").filter((ean) => isValidEan(ean))}
+        createdAt={order.createdAt.toISOString()}
+      />
       <h1 className="text-2xl font-bold text-ink">{tr("Děkujeme za objednávku!")}</h1>
       <p className="text-ink/70">
         {tr("Číslo objednávky")} <strong className="text-ink">{order.number}</strong>. {tr("Potvrzení jsme poslali na")} {order.email}.

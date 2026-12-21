@@ -441,6 +441,11 @@ export function OchranaUdajovSk({ seller }: { seller: SellerIdentity }) {
         <li>zabezpečujúce marketingové služby.</li>
       </ul>
       <p>
+        Ak udelíte súhlas s marketingovými cookies, po objednávke sa zobrazí ponuka programu Google Zákaznícke
+        recenzie (Google Ireland Limited). Službe Google sa odovzdá e-mail, číslo objednávky, krajina a predpokladaný
+        dátum doručenia a kódy tovaru (EAN). Dotazník vám Google pošle iba vtedy, ak s ním v ponuke výslovne súhlasíte.
+      </p>
+      <p>
         Prevádzkovateľ má v úmysle preniesť osobné údaje do tretej krajiny (mimo EÚ) — príjemcami v
         tretích krajinách sú poskytovatelia mailingových a cloudových služieb.
       </p>

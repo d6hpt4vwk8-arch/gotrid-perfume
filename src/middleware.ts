@@ -20,12 +20,12 @@ const isDev = process.env.NODE_ENV !== "production";
 function buildCsp(nonce: string): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${isDev ? "'unsafe-eval' " : ""}https://connect.facebook.net https://widget.packeta.com https://c.seznam.cz https://l.seznam.cz https://www.clarity.ms https://www.googletagmanager.com https://tracking.srovname.cz`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${isDev ? "'unsafe-eval' " : ""}https://connect.facebook.net https://widget.packeta.com https://c.seznam.cz https://l.seznam.cz https://www.clarity.ms https://www.googletagmanager.com https://tracking.srovname.cz https://apis.google.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://connect.facebook.net https://widget.packeta.com https://*.packeta.com https://*.tile.openstreetmap.org https://c.seznam.cz https://h.seznam.cz https://*.seznam.cz https://*.clarity.ms https://heureka.cz https://heureka.sk https://harvester.ocm.heureka.group https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.srovname.cz",
-    "frame-src 'self' https://widget.packeta.com https://ps-maps.gls-czech.com https://cz.im9.cz",
+    "connect-src 'self' https://connect.facebook.net https://widget.packeta.com https://*.packeta.com https://*.tile.openstreetmap.org https://c.seznam.cz https://h.seznam.cz https://*.seznam.cz https://*.clarity.ms https://heureka.cz https://heureka.sk https://harvester.ocm.heureka.group https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.srovname.cz https://apis.google.com https://www.google.com",
+    "frame-src 'self' https://widget.packeta.com https://ps-maps.gls-czech.com https://cz.im9.cz https://apis.google.com https://www.google.com",
     "frame-ancestors 'self'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -1,5 +1,6 @@
 import { supplierTag } from "@/lib/admin/supplier-tag";
 import Link from "next/link";
+import { AdminPager } from "@/components/admin/admin-pager";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { findOrderIdsBySearch } from "@/lib/orders/search.server";
@@ -405,21 +406,7 @@ export default async function AdminOrdersPage({
         </table>
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex justify-center gap-2">
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-            <Link
-              key={p}
-              href={`/admin/objednavky?${new URLSearchParams({ ...baseParams, page: String(p) })}`}
-              className={`rounded px-3 py-1 text-sm ${
-                p === page ? "bg-ink text-white" : "border border-line"
-              }`}
-            >
-              {p}
-            </Link>
-          ))}
-        </div>
-      )}
+      <AdminPager basePath="/admin/objednavky" params={baseParams} page={page} totalPages={totalPages} />
     </div>
   );
 }

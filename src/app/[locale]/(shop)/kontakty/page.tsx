@@ -34,7 +34,9 @@ export default async function KontaktyPage() {
               {CONTACT.email}
             </a>
           </p>
-          <p>{CONTACT.phone}</p>
+          <p className="text-sm text-accent-2">
+            {tr("Telefon")} {CONTACT.phone} ({tr(CONTACT.phoneHours)}) — {tr("pro rychlejší vyřízení pište na e-mail")}
+          </p>
           <p className="pt-2 text-accent-2">
             {tr("Zákaznická podpora")}: {tr(CONTACT.supportHours)}
             <br />
@@ -47,7 +49,7 @@ export default async function KontaktyPage() {
           <a href={`mailto:${CONTACT.email}`} className="text-ink underline hover:text-accent">
             {CONTACT.email}
           </a>{" "}
-          {tr("nebo zavolejte na")} {CONTACT.phone} — {tr("rádi vám odpovíme.")}
+          — {tr("rádi vám odpovíme.")}
         </p>
       </div>
     </main>

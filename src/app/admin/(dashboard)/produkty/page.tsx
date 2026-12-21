@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminPager } from "@/components/admin/admin-pager";
 import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/format";
 
@@ -99,21 +100,7 @@ export default async function AdminProductsPage({
         </table>
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex justify-center gap-2">
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-            <Link
-              key={p}
-              href={`/admin/produkty?${new URLSearchParams({ ...(query ? { q: query } : {}), page: String(p) })}`}
-              className={`rounded px-3 py-1 text-sm ${
-                p === page ? "bg-ink text-white" : "border border-line"
-              }`}
-            >
-              {p}
-            </Link>
-          ))}
-        </div>
-      )}
+      <AdminPager basePath="/admin/produkty" params={query ? { q: query } : {}} page={page} totalPages={totalPages} />
     </div>
   );
 }
