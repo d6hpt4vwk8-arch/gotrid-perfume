@@ -7,6 +7,8 @@ export const MONTHLY_RENT: { from: string; amount: number }[] = [
   // 1 750 (12 %) + service fee 1 400 (21 %). Checked against invoice 2641042108 (11/2026). We are not a VAT payer,
   // so the full amount is a cost. Re-check when the 2027 contract for Gotrid s.r.o. is signed.
   { from: "2026-01", amount: 10662.75 },
+  // From January 2027: amount given by the owner on 21.12.2026.
+  { from: "2027-01", amount: 11300 },
 ];
 
 export function monthlyRent(month: string): number {
