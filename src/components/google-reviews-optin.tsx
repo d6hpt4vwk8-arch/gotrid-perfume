@@ -8,6 +8,7 @@ const MERCHANT_ID = 5907167670;
 declare global {
   interface Window {
     renderGoogleReviewsOptIn?: () => void;
+    ___gcfg?: { lang: string };
     gapi?: { load: (name: string, cb: () => void) => void; surveyoptin?: { render: (data: Record<string, unknown>) => void } };
   }
 }
@@ -55,6 +56,9 @@ export function GoogleReviewsOptIn({
         });
       });
     };
+    // Czech on both storefronts: Slovak is not among the module's languages, and without this Google follows the
+    // browser language (an English browser got an English dialog).
+    window.___gcfg = { lang: "cs" };
     const script = document.createElement("script");
     script.src = "https://apis.google.com/js/platform.js?onload=renderGoogleReviewsOptIn";
     script.async = true;
